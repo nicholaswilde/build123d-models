@@ -1,6 +1,6 @@
 ---
 name: preview-model
-description: "Launch live local browser CAD preview for a build123d model via ocp123d or yacv-server. Trigger: /preview-model, \"preview model\", \"launch cad viewer\", \"open ocp viewer\", \"preview yacv\"."
+description: "Launch live local browser CAD preview for a build123d model via ocp_viewer or yacv-server. Trigger: /preview-model, \"preview model\", \"launch cad viewer\", \"open ocp viewer\", \"preview yacv\"."
 ---
 
 # Preview Model
@@ -9,7 +9,7 @@ Run local browser viewer via `scripts/preview.py`. `MODEL` defaults to `example_
 
 ## Commands
 
-- **`build123d-ocp-preview` (`ocp123d`)** *(default, hot reload at `http://127.0.0.1:3939/viewer`)*:
+- **`ocp_viewer`** *(default, hot reload at `http://0.0.0.0:3939`)*:
 
   ```bash
   rtk task preview MODEL=<model_name>

@@ -183,7 +183,7 @@ This repository contains parametric 3D CAD solid models written in Python using 
 - Prefix shell commands with `rtk` when running test, lint, git, or build commands.
 - Manage all Python dependencies at the project level via `uv add` / `uv add --dev` and `uv sync --all-groups` (never install packages globally or invoke system `python`/`pip`).
 - Use `uv run` for all Python execution.
-- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task llms`, `task check`).
+- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
 - Keep `llms.txt` updated when docs or skills change and regenerate `llms-full.txt` via `task llms`.
 
 ## Modeling & TDD Workflow
@@ -199,12 +199,13 @@ This repository contains parametric 3D CAD solid models written in Python using 
    - Minimum wall thickness >= 1.2 mm (FDM) or >= 1.0 mm (SLA/MJF) unless explicitly specified
    - Add 0.2–0.3 mm radial clearance on mating/sliding fits and standard fastener clearance holes
    - Prefer `bd_warehouse` for printable threads and standard hardware
-4. **Local Browser Preview**: Support both `task preview:ocp MODEL=<name>` (`build123d-ocp-preview` / `ocp123d`) and `task preview:yacv MODEL=<name>` (`yacv-server`).
+4. **Local Browser Preview**: Support both `task preview:ocp MODEL=<name>` (`ocp_viewer`) and `task preview:yacv MODEL=<name>` (`yacv-server`).
 5. **Prototype Service Exports**: Always generate and recommend **STEP (`.step`)** files (`dist/<model_name>/<model_name>.step`) when submitting models to 3D printing prototype services.
-6. Run `task check` before finishing any task.
+6. **Docs Page**: Add `docs/models/<model_name>.md` and register in `zensical.toml` `nav` when adding a new model.
+7. Run `task check` before finishing any task.
 
 ## Git & Repository Standards
 
 - Use Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
-- Commit `uv.lock`; never commit `.venv/`, `dist/`, or raw `.step`/`.stl`/`.3mf` exports.
+- Commit `uv.lock`; never commit `.venv/`, `dist/`, `site/`, `docs/assets/models/`, `docs/viewer/`, or raw `.step`/`.stl`/`.3mf` exports.
 - Indentation: 4 spaces for Python (enforced by Ruff), 2 spaces for YAML and Bash scripts.

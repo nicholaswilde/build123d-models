@@ -1,6 +1,6 @@
 [global]
 respect-gitignore = true
-exclude = [".git", ".venv", "dist", ".agents/rules"]
+exclude = [".git", ".venv", "dist", "site", ".agents/rules"]
 disable = ["MD013", "MD033", "MD041"]
 
 [MD007]

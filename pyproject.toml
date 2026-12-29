@@ -8,12 +8,12 @@ dependencies = ["bd-warehouse>=0.4.0", "build123d>=0.13.0"]
 
 [dependency-groups]
 dev = [
-  "build123d-ocp-preview>=0.2.1",
-  "ocp-vscode>=4.4.0",
+  "ocp-viewer>=1.4.0",
   "pytest>=9.2.0",
   "ruff>=0.17.8",
   "trimesh>=5.2.6",
   "yacv-server>=0.13.0",
+  "zensical>=0.0.45",
 ]
 
 [tool.pytest.ini_options]
@@ -24,7 +24,7 @@ python_files = ["test_*.py"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = [".agents", "dist"]
+extend-exclude = [".agents", "dist", "site"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

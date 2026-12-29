@@ -15,6 +15,12 @@ dist/
 *.3mf
 *.glb
 
+# Docs (Zensical generated outputs)
+.cache/
+site/
+docs/assets/models/
+docs/viewer/
+
 # Environment variables
 .env
 .env.local

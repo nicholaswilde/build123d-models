@@ -6,18 +6,24 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/README.md): Overview, quick start, task commands, models table, and preview usage
+- [README](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/README.md): Slim overview, badges, quick start, models table, and docs link
+- [Zensical Config](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/zensical.toml): Static documentation site configuration (`https://nicholaswilde.io/build123d-models`)
+- [Docs Home](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/index.md): Documentation landing page, STEP guidance, features, and model catalog
+- [Docs Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/workflow.md): TDD workflow, DFM rules, task reference, previewers, and CI overview
+- [Example Bracket Page](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/models/example_bracket.md): Per-model page with projection SVGs, interactive 3D viewer, and downloads
 - [AGENTS.md](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/AGENTS.md): Repository rules, tooling standards, and modeling/TDD workflow
 - [Skills Catalog](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills_catalog.md): Custom agent skills index
 - [Skill: new-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/new-model/SKILL.md): Scaffold and TDD-verify a new parametric CAD model
 - [Skill: export-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/export-model/SKILL.md): Export STEP, STL, and 3MF artifacts via scripts/export.py
-- [Skill: preview-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/preview-model/SKILL.md): Launch live local browser CAD preview (ocp123d or yacv-server)
+- [Skill: preview-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/preview-model/SKILL.md): Launch live local browser CAD preview (ocp_viewer or yacv-server)
 
 ## Code
 
 - [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions
+- [Docs Workflow CI](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/docs.yml): Split build/deploy GitHub Pages workflow for Zensical
 - [tests/helpers.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/tests/helpers.py): Geometry, bounding-box, manifold mesh, and interference assertions
 - [scripts/export.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/export.py): STEP, STL, and 3MF export runner
+- [scripts/prepare_docs_assets.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/prepare_docs_assets.py): Projection SVGs, export copies, and `<model-viewer>` HTML generator
 - [scripts/preview.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/preview.py): Local browser viewer entry point
 - [models/example_bracket/model.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/models/example_bracket/model.py): Reference parametric mounting bracket model
 
@@ -33,97 +39,50 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 # :triangular_ruler: build123d Models :printer:
 
 [![ci](https://img.shields.io/github/actions/workflow/status/nicholaswilde/build123d-models/ci.yml?label=ci&style=for-the-badge&branch=main&logo=github-actions)](https://github.com/nicholaswilde/build123d-models/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-zensical-blue?style=for-the-badge)](https://nicholaswilde.io/build123d-models)
 [![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
-Code-first, TDD-driven parametric 3D CAD solid models built with [build123d](https://github.com/gumyr/build123d) (Python + OpenCASCADE), tested with `pytest` and `trimesh`, and exported for 3D printing prototype services.
+Code-first, TDD-driven parametric 3D CAD solid models built with [build123d](https://github.com/gumyr/build123d) (Python + OpenCASCADE), tested with `pytest` and `trimesh`, and exported as STEP, 3MF, and STL for 3D printing prototype services.
 
-> [!IMPORTANT]
-> **3D Printing Prototype Service Submission:** Always submit **STEP (`.step`)** files (`dist/<model_name>/<model_name>.step`) to prototype services (e.g., JLCPCB, PCBWay, Craftcloud, Xometry, Protolabs) to preserve exact B-Rep geometry and millimeter units without mesh faceting. STL and 3MF exports are also generated for local slicers and mesh-based DFM checks.
+---
 
-## :sparkles: Features
+## :rocket:&nbsp; TL;DR
 
-- Parametric `build123d` solid models organized one package per part under `models/<model_name>/`
-- Geometry, bounding-box, watertight manifold, and assembly-interference assertions in `tests/helpers.py`
-- One-command export to **STEP** (primary), high-res **STL**, and **3MF** via `scripts/export.py`
-- Dual local browser CAD previewers (`build123d-ocp-preview` / `ocp123d` and `yacv-server`)
-- Project-level Python dependency management with `uv` and task automation with `go-task`
-
-## :rocket: Quick Start
+### :gear:&nbsp; Quick Start
 
 ```bash
 task setup
 task preview
 task check
+task docs:serve
 ```
 
-## :package: Models
+### :package:&nbsp; Models
 
-| Model | Dimensions | Source |
-| :--- | :--- | :--- |
-| `example_bracket` | 60mm × 30mm × 6mm | [`models/example_bracket/`](models/example_bracket/) |
+| Model | Dimensions | Docs | Source |
+| :--- | :--- | :--- | :--- |
+| `example_bracket` | 60mm × 30mm × 6mm | [View model](https://nicholaswilde.io/build123d-models/models/example_bracket/) | [`models/example_bracket/`](models/example_bracket/) |
 
-## :hammer_and_wrench: Workflow
+---
 
-Each model lives under `models/<model_name>/`:
+## :book:&nbsp; Documentation
 
-```text
-models/<model_name>/
-├── __init__.py
-├── model.py       # Exposes build(...) -> Part | Compound (mm units)
-└── test_model.py  # Validates solid, bounding box, manifold mesh, and clearances
-```
+Interactive 3D previews, isometric/top/front SVG projections, downloadable STEP/3MF/STL exports, TDD workflow, and full task reference are hosted on the [build123d-models documentation site](https://nicholaswilde.io/build123d-models). See [`llms.txt`](llms.txt) for AI agent indexing.
 
-### Task Commands
-
-| Command | Description |
-| :--- | :--- |
-| `task setup` | Sync dependencies via `uv sync --all-groups` and link global agent rules |
-| `task lint` | Run `ruff`, `rumdl`, `yamllint-rs`, and `taplo` checks |
-| `task lint:fix` | Auto-fix Python, Markdown, and TOML formatting issues |
-| `task test` | Run full geometry, DFM, and tooling `pytest` suite |
-| `task test:model MODEL=<name>` | Run tests for a single model |
-| `task preview MODEL=<name>` | Live browser preview via `ocp123d` (default: `example_bracket`) |
-| `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
-| `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
-| `task export -- <name>` | Export a specific model |
-| `task llms` | Regenerate `llms-full.txt` from `llms.txt` and Markdown docs |
-| `task check` | Run full local verification (`lint` + `test` + `export`) |
-| `task clean` | Remove `dist/` and local test/lint caches |
-
-## :computer: Local Browser Preview
-
-Two local viewers are supported:
-
-- **`build123d-ocp-preview` (`ocp123d`)** *(default)* — persistent `ocp_vscode` viewer at `http://127.0.0.1:3939/viewer` with hot reload:
-
-  ```bash
-  task preview MODEL=example_bracket
-  # or explicitly:
-  task preview:ocp MODEL=example_bracket
-  ```
-
-- **`yacv-server`** *(Yet Another CAD Viewer)* — GLTF/OCP browser viewer with entity inspection, measurements, and clipping planes:
-
-  ```bash
-  task preview:yacv MODEL=example_bracket
-  ```
-
-## :robot: AI Agent Context
-
-- [`llms.txt`](llms.txt) — curated repository index for AI agents
-- [`llms-full.txt`](llms-full.txt) — generated single-file bundle of `llms.txt` and project docs (`task llms`)
-- [`AGENTS.md`](AGENTS.md) — repository rules, tooling standards, and modeling workflow
+---
 
 ## :handshake: Contributing
 
-1. Add or update models under `models/<model_name>/` following the `model.py` + `test_model.py` pattern.
-2. Keep all dimensions in millimeters with FDM/SLA DFM tolerances and manifold tests passing.
-3. Run `task check` before opening a pull request; never commit `dist/`, `.venv/`, or raw `.step`/`.stl`/`.3mf` files.
+See [Contributing](https://nicholaswilde.io/build123d-models/workflow/#contributing).
+
+---
 
 ## :balance_scale: License
 
 ​[Apache License 2.0](LICENSE)
+
+---
 
 ## :writing_hand: Author
 
@@ -321,7 +280,7 @@ This repository contains parametric 3D CAD solid models written in Python using 
 - Prefix shell commands with `rtk` when running test, lint, git, or build commands.
 - Manage all Python dependencies at the project level via `uv add` / `uv add --dev` and `uv sync --all-groups` (never install packages globally or invoke system `python`/`pip`).
 - Use `uv run` for all Python execution.
-- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task llms`, `task check`).
+- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
 - Keep `llms.txt` updated when docs or skills change and regenerate `llms-full.txt` via `task llms`.
 
 ## Modeling & TDD Workflow
@@ -337,15 +296,234 @@ This repository contains parametric 3D CAD solid models written in Python using 
    - Minimum wall thickness >= 1.2 mm (FDM) or >= 1.0 mm (SLA/MJF) unless explicitly specified
    - Add 0.2–0.3 mm radial clearance on mating/sliding fits and standard fastener clearance holes
    - Prefer `bd_warehouse` for printable threads and standard hardware
-4. **Local Browser Preview**: Support both `task preview:ocp MODEL=<name>` (`build123d-ocp-preview` / `ocp123d`) and `task preview:yacv MODEL=<name>` (`yacv-server`).
+4. **Local Browser Preview**: Support both `task preview:ocp MODEL=<name>` (`ocp_viewer`) and `task preview:yacv MODEL=<name>` (`yacv-server`).
 5. **Prototype Service Exports**: Always generate and recommend **STEP (`.step`)** files (`dist/<model_name>/<model_name>.step`) when submitting models to 3D printing prototype services.
-6. Run `task check` before finishing any task.
+6. **Docs Page**: Add `docs/models/<model_name>.md` and register in `zensical.toml` `nav` when adding a new model.
+7. Run `task check` before finishing any task.
 
 ## Git & Repository Standards
 
 - Use Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
-- Commit `uv.lock`; never commit `.venv/`, `dist/`, or raw `.step`/`.stl`/`.3mf` exports.
+- Commit `uv.lock`; never commit `.venv/`, `dist/`, `site/`, `docs/assets/models/`, `docs/viewer/`, or raw `.step`/`.stl`/`.3mf` exports.
 - Indentation: 4 spaces for Python (enforced by Ruff), 2 spaces for YAML and Bash scripts.
+
+
+---
+
+# Source: docs/index.md
+
+# :triangular_ruler: build123d Models
+
+Code-first, TDD-driven parametric 3D CAD solid models built with [build123d](https://github.com/gumyr/build123d) (Python + OpenCASCADE), tested with `pytest` and `trimesh`, managed with `uv`, automated with [Taskfile](https://taskfile.dev/), and exported for 3D printing prototype services.
+
+!!! important "3D Printing Prototype Service Submission"
+
+    Always submit **STEP (`.step`)** files (`dist/<model_name>/<model_name>.step`) to prototype services (e.g., JLCPCB, PCBWay, Craftcloud, Xometry, Protolabs) to preserve exact B-Rep geometry and millimeter units without mesh faceting. STL and 3MF exports are also generated for local slicers and mesh-based DFM checks.
+
+## :sparkles: Features
+
+- **Parametric CAD Packages:** One package per part under `models/<model_name>/` exposing `build(...) -> Part | Compound` in millimeters.
+- **Automated Quality Gates:** Solid validity, bounding-box, watertight manifold, and assembly-interference assertions in `tests/helpers.py`, plus `ruff`, `rumdl`, `yamllint-rs`, and `taplo`.
+- **One-Command Exports:** Export **STEP** (primary), high-res **STL**, and **3MF** via `scripts/export.py`.
+- **Dual Local Previewers:** Live browser CAD inspection via `ocp_viewer` and `yacv-server`.
+
+## :package: Models
+
+| Model | Dimensions | Description |
+| :--- | :--- | :--- |
+| [Example Bracket](models/example_bracket.md) | 60mm × 30mm × 6mm | Parametric mounting bracket with two M4 clearance holes and filleted corners |
+
+Each model page includes tabbed static projections (Isometric, Top, Front), downloadable STEP/3MF/STL exports, and an embedded interactive 3D viewer.
+
+You can also browse all models together in the [full interactive viewer](viewer/index.html).
+
+## :file_folder: Repository Structure
+
+```text
+models/<model_name>/
+├── __init__.py
+├── model.py       # Exposes build(...) -> Part | Compound (mm units)
+└── test_model.py  # Validates solid, bounding box, manifold mesh, and clearances
+docs/              # Zensical documentation site with per-model pages
+scripts/           # Export, preview, and docs-asset automation scripts
+tests/helpers.py   # Shared geometry, manifold, and interference assertions
+```
+
+## :rocket: Quick Start
+
+```bash
+task setup
+task preview
+task check
+# Or serve this documentation site locally:
+task docs:serve
+```
+
+See [Workflow](workflow.md) for the full TDD workflow, task reference, local preview options, and CI details.
+
+
+---
+
+# Source: docs/workflow.md
+
+# :hammer_and_wrench: Workflow
+
+All models in this repository follow a Red -> Green -> Refactor TDD workflow with 3D printing DFM checks.
+
+## :repeat: Model Development Loop
+
+1. Create a package under `models/<model_name>/`:
+
+    - `__init__.py` (empty)
+
+    - `model.py` exposing `build(...) -> Part | Compound` with typed millimeter parameters
+
+    - `test_model.py` importing assertions from `tests/helpers.py` (`assert_valid_solid`, `assert_bounding_box`, `assert_print_ready_mesh`, and `assert_no_interference` for multi-part assemblies)
+
+2. Follow 3D printing DFM tolerances:
+
+    - All units in millimeters (mm)
+
+    - Minimum wall thickness >= 1.2 mm (FDM) or >= 1.0 mm (SLA/MJF) unless specified
+
+    - Add 0.2–0.3 mm radial clearance on mating/sliding fits and standard fastener clearance holes
+
+    - Prefer `bd_warehouse` for printable threads and standard hardware
+
+3. Run tests for the target model while implementing `model.py`:
+
+    ```bash
+    task test:model MODEL=example_bracket
+    ```
+
+4. Auto-fix Python, Markdown, and TOML formatting issues if needed:
+
+    ```bash
+    task lint:fix
+    ```
+
+5. Run the full verification gate (linters, tests, STEP/3MF/STL exports):
+
+    ```bash
+    task check
+    ```
+
+6. Add a model page at `docs/models/<model_name>.md`, register it in `zensical.toml`, and update `README.md`, `docs/index.md`, and `llms.txt` before building docs:
+
+    ```bash
+    task docs:build
+    ```
+
+## :computer: Local Browser Preview
+
+Two local viewers are supported:
+
+- **`ocp_viewer`** *(default)* — standalone OCP CAD browser viewer at `http://0.0.0.0:3939` with hot reload:
+
+    ```bash
+    task preview MODEL=example_bracket
+    # or explicitly:
+    task preview:ocp MODEL=example_bracket
+    ```
+
+- **`yacv-server`** *(Yet Another CAD Viewer)* — GLTF/OCP browser viewer with entity inspection, measurements, and clipping planes:
+
+    ```bash
+    task preview:yacv MODEL=example_bracket
+    ```
+
+## :gear: Task Reference
+
+| Command | Description |
+| :--- | :--- |
+| `task setup` | Sync dependencies via `uv sync --all-groups` and link global agent rules |
+| `task lint` | Run `ruff`, `rumdl`, `yamllint-rs`, and `taplo` checks |
+| `task lint:fix` | Auto-fix Python, Markdown, and TOML formatting issues |
+| `task test` | Run full geometry, DFM, and tooling `pytest` suite |
+| `task test:model MODEL=<name>` | Run tests for a single model |
+| `task preview MODEL=<name>` | Live browser preview via `ocp_viewer` (default: `example_bracket`) |
+| `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
+| `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
+| `task export -- <name>` | Export a specific model |
+| `task docs:assets` | Export models and generate SVG projections, downloads, and GLB viewers |
+| `task docs:build` | Prepare docs assets and build static Zensical site in `site/` |
+| `task docs:serve` | Prepare docs assets and serve Zensical site at `http://0.0.0.0:8000` |
+| `task llms` | Regenerate `llms-full.txt` from `llms.txt` and Markdown docs |
+| `task check` | Run full local verification (`lint` + `test` + `export`) |
+| `task clean` | Remove `dist/`, `site/`, generated docs assets, and local caches |
+
+## :shield: Continuous Integration
+
+- **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest`, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
+- **Docs (`.github/workflows/docs.yml`):** Exports CAD models, builds projection SVGs and interactive `<model-viewer>` HTML pages, builds the Zensical site, and deploys to GitHub Pages via separate `build` and `deploy` jobs.
+
+## :robot: AI Agent Context
+
+- [`llms.txt`](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/llms.txt) — curated repository index for AI agents
+- [`llms-full.txt`](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/llms-full.txt) — generated single-file bundle of `llms.txt` and project docs (`task llms`)
+- [`AGENTS.md`](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/AGENTS.md) — repository rules, tooling standards, and modeling workflow
+
+## :handshake: Contributing
+
+1. Add or update models under `models/<model_name>/` following the `model.py` + `test_model.py` pattern.
+2. Keep all dimensions in millimeters with FDM/SLA DFM tolerances and manifold tests passing.
+3. Run `task check` before opening a pull request; never commit `dist/`, `site/`, `.venv/`, or raw `.step`/`.stl`/`.3mf` files.
+
+
+---
+
+# Source: docs/models/example_bracket.md
+
+# :triangular_ruler: Example Bracket
+
+Parametric mounting bracket with two M4 clearance holes and filleted vertical corners.
+
+## :clipboard: Specifications
+
+| Property | Value |
+| :--- | :--- |
+| Length | `60mm` |
+| Width | `30mm` |
+| Thickness | `6mm` |
+| Mounting Holes | `2x 4.4mm` (M4 clearance) |
+| Hole Spacing | `40mm` |
+| Corner Radius | `4mm` |
+| Primary Export | STEP (`.step`) |
+
+## :eyes: Previews
+
+=== "Isometric"
+
+    ![Example Bracket isometric view](../assets/models/example_bracket/iso.svg){ .model-diagram }
+
+=== "Top"
+
+    ![Example Bracket top view](../assets/models/example_bracket/top.svg){ .model-diagram }
+
+=== "Front"
+
+    ![Example Bracket front view](../assets/models/example_bracket/front.svg){ .model-diagram }
+
+=== "Interactive 3D"
+
+    <div class="model-viewer-frame">
+      <div class="model-viewer-actions">
+        <button type="button" class="md-button" data-model-viewer-fullscreen aria-pressed="false">Full page</button>
+        <a class="md-button" href="../viewer/example_bracket.html" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </div>
+      <iframe class="model-viewer" src="../viewer/example_bracket.html" title="Example Bracket interactive 3D viewer" loading="lazy" allowfullscreen></iframe>
+    </div>
+
+## :inbox_tray: Downloads
+
+- [STEP (`example_bracket.step`)](../assets/models/example_bracket/example_bracket.step) — primary format for 3D printing prototype services
+- [3MF (`example_bracket.3mf`)](../assets/models/example_bracket/example_bracket.3mf) — mesh format for local slicers
+- [STL (`example_bracket.stl`)](../assets/models/example_bracket/example_bracket.stl) — high-resolution mesh export
+
+## :package: Source Files
+
+- [model.py](https://github.com/nicholaswilde/build123d-models/blob/main/models/example_bracket/model.py)
+- [test_model.py](https://github.com/nicholaswilde/build123d-models/blob/main/models/example_bracket/test_model.py)
 
 
 ---
@@ -360,7 +538,7 @@ Catalog of custom Antigravity agent skills available in `build123d-models`.
 |---|---|---|
 | [`export-model`](skills/export-model/SKILL.md) | Export STEP (primary for print services), high-res STL, and 3MF artifacts via `scripts/export.py` | `task export` / `task export -- <model_name>` |
 | [`new-model`](skills/new-model/SKILL.md) | Scaffold and TDD-verify a new parametric `build123d` model with DFM tolerances and manifold tests | `task check` |
-| [`preview-model`](skills/preview-model/SKILL.md) | Launch live local browser CAD preview via `ocp123d` or `yacv-server` | `task preview MODEL=<name>` / `task preview:yacv MODEL=<name>` |
+| [`preview-model`](skills/preview-model/SKILL.md) | Launch live local browser CAD preview via `ocp_viewer` or `yacv-server` | `task preview MODEL=<name>` / `task preview:yacv MODEL=<name>` |
 
 
 ---
@@ -438,7 +616,7 @@ Scaffold and verify parametric `build123d` CAD model.
    rtk task check
    ```
 
-4. Update `README.md` models table with model name, dimensions, and link.
+4. Update `README.md`, `docs/index.md`, add `docs/models/<model_name>.md` + `zensical.toml` nav entry, and update `llms.txt`.
 
 5. Commit with Conventional Commits (`feat: add <model_name> model`); include
    `Fixes #<number>` when closing a GitHub issue.
@@ -450,7 +628,7 @@ Scaffold and verify parametric `build123d` CAD model.
 
 ---
 name: preview-model
-description: "Launch live local browser CAD preview for a build123d model via ocp123d or yacv-server. Trigger: /preview-model, \"preview model\", \"launch cad viewer\", \"open ocp viewer\", \"preview yacv\"."
+description: "Launch live local browser CAD preview for a build123d model via ocp_viewer or yacv-server. Trigger: /preview-model, \"preview model\", \"launch cad viewer\", \"open ocp viewer\", \"preview yacv\"."
 ---
 
 # Preview Model
@@ -459,7 +637,7 @@ Run local browser viewer via `scripts/preview.py`. `MODEL` defaults to `example_
 
 ## Commands
 
-- **`build123d-ocp-preview` (`ocp123d`)** *(default, hot reload at `http://127.0.0.1:3939/viewer`)*:
+- **`ocp_viewer`** *(default, hot reload at `http://0.0.0.0:3939`)*:
 
   ```bash
   rtk task preview MODEL=<model_name>

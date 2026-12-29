@@ -30,7 +30,7 @@ Scaffold and verify parametric `build123d` CAD model.
    rtk task check
    ```
 
-4. Update `README.md` models table with model name, dimensions, and link.
+4. Update `README.md`, `docs/index.md`, add `docs/models/<model_name>.md` + `zensical.toml` nav entry, and update `llms.txt`.
 
 5. Commit with Conventional Commits (`feat: add <model_name> model`); include
    `Fixes #<number>` when closing a GitHub issue.

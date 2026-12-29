@@ -1,5 +1,11 @@
 include = ["**/*.toml"]
-exclude = ["**/target/**", "**/node_modules/**", "**/.venv/**", "**/dist/**"]
+exclude = [
+  "**/target/**",
+  "**/node_modules/**",
+  "**/.venv/**",
+  "**/dist/**",
+  "**/site/**",
+]
 
 [formatting]
 align_entries = false

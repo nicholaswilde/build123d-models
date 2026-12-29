@@ -4,6 +4,8 @@ version: "3"
 
 vars:
   MODEL: '{{.MODEL | default "example_bracket"}}'
+  HOST: '{{.HOST | default "0.0.0.0"}}'
+  PORT: '{{.PORT | default "3939"}}'
   AGY_RULES_DIR: >-
     {{.AGY_RULES_DIR | default "/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules"}}
 
@@ -104,14 +106,14 @@ tasks:
       - uv run pytest -v models/{{.MODEL}}/
 
   preview:
-    desc: "Start live browser preview via ocp123d (usage: task preview MODEL=example_bracket)"
+    desc: "Start live browser preview via ocp_viewer (usage: task preview MODEL=example_bracket)"
     cmds:
       - task: preview:ocp
 
   preview:ocp:
-    desc: "Start live browser preview with build123d-ocp-preview (http://127.0.0.1:3939/viewer)"
+    desc: "Start live browser preview with ocp_viewer (http://0.0.0.0:3939)"
     cmds:
-      - VIEWER=ocp MODEL={{.MODEL}} uv run ocp123d -p . scripts/preview.py
+      - VIEWER=ocp MODEL={{.MODEL}} HOST={{.HOST}} PORT={{.PORT}} uv run python scripts/preview.py
 
   preview:yacv:
     desc: "Start local browser preview with yacv-server (usage: task preview:yacv MODEL=example_bracket)"
@@ -123,13 +125,38 @@ tasks:
     cmds:
       - uv run python scripts/export.py {{.CLI_ARGS}}
 
+  docs:assets:
+    desc: Export CAD models and prepare Zensical projection SVGs and 3D viewers
+    cmds:
+      - task: export
+      - uv run python scripts/prepare_docs_assets.py
+
+  docs:build:
+    desc: Build Zensical static documentation site into site/
+    cmds:
+      - task: docs:assets
+      - uv run zensical build --clean
+
+  docs:serve:
+    desc: Prepare model assets and serve Zensical documentation site locally
+    cmds:
+      - task: docs:assets
+      - uv run zensical serve --dev-addr 0.0.0.0:8000
+
   llms:
     desc: Generate llms-full.txt from llms.txt and project Markdown docs
     cmds:
       - |
         {
           cat llms.txt
-          for f in README.md AGENTS.md .agents/skills_catalog.md .agents/skills/*/SKILL.md; do
+          for f in \
+            README.md \
+            AGENTS.md \
+            docs/index.md \
+            docs/workflow.md \
+            docs/models/*.md \
+            .agents/skills_catalog.md \
+            .agents/skills/*/SKILL.md; do
             printf '\n\n---\n\n\043 Source: %s\n\n' "$f"
             cat "$f"
           done
@@ -138,6 +165,9 @@ tasks:
       - llms.txt
       - README.md
       - AGENTS.md
+      - docs/index.md
+      - docs/workflow.md
+      - docs/models/*.md
       - .agents/skills_catalog.md
       - .agents/skills/*/SKILL.md
     generates:
@@ -153,4 +183,4 @@ tasks:
   clean:
     desc: Remove generated build artifacts and caches
     cmds:
-      - rm -rf dist/ .pytest_cache/ .ruff_cache/ .rumdl_cache/
+      - rm -rf dist/ site/ .cache/ docs/assets/models/ docs/viewer/ .pytest_cache/ .ruff_cache/ .rumdl_cache/
