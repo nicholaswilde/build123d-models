@@ -1,0 +1,33 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.rumdl_cache/
+
+# Build & CAD exports
+dist/
+*.step
+*.stp
+*.stl
+*.3mf
+*.glb
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Agentic tool indexes & local caches
+.codegraph/
+.serena/
+.rtk/*
+!.rtk/filters.toml
+.agents/*
+!.agents/rules/
+!.agents/skills/

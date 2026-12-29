@@ -1,0 +1,92 @@
+version: "3"
+
+vars:
+  MODEL: '{{.MODEL | default "example_bracket"}}'
+  AGY_RULES_DIR: '{{.AGY_RULES_DIR | default "/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules"}}'
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  agents:sync:
+    desc: Symlink global rules from agy-config into .agents/rules/
+    preconditions:
+      - sh: '[ -d "{{.AGY_RULES_DIR}}" ]'
+        msg: "agy-config rules directory not found at {{.AGY_RULES_DIR}}"
+    cmds:
+      - mkdir -p .agents/rules .agents/skills
+      - |
+        for rule in \
+          caveman-rules.md \
+          codegraph-rules.md \
+          context7-rules.md \
+          fd-rules.md \
+          github-cli-rules.md \
+          no-secrets.md \
+          ponytail-rules.md \
+          ripgrep-rules.md \
+          ripwire-rules.md \
+          rtk-rules.md \
+          serena.md \
+          taplo-rules.md \
+          uv-rules.md; do
+          [ -e "{{.AGY_RULES_DIR}}/$rule" ] || continue
+          ln -sfn "{{.AGY_RULES_DIR}}/$rule" ".agents/rules/$rule"
+        done
+
+  setup:
+    desc: Sync project-level Python dependencies via uv and link global agent rules
+    cmds:
+      - uv sync --all-groups
+      - task: agents:sync
+
+  lint:
+    desc: Run Ruff linter and format check
+    cmds:
+      - uv run ruff check .
+      - uv run ruff format --check .
+
+  lint:fix:
+    desc: Auto-fix lint issues and format code
+    cmds:
+      - uv run ruff check --fix .
+      - uv run ruff format .
+
+  test:
+    desc: Run geometry and DFM pytest suite
+    cmds:
+      - uv run pytest -v
+
+  preview:
+    desc: "Start live browser preview via ocp123d (usage: task preview MODEL=example_bracket)"
+    cmds:
+      - task: preview:ocp
+
+  preview:ocp:
+    desc: "Start live browser preview with build123d-ocp-preview (http://127.0.0.1:3939/viewer)"
+    cmds:
+      - VIEWER=ocp MODEL={{.MODEL}} uv run ocp123d -p . scripts/preview.py
+
+  preview:yacv:
+    desc: "Start local browser preview with yacv-server (usage: task preview:yacv MODEL=example_bracket)"
+    cmds:
+      - VIEWER=yacv MODEL={{.MODEL}} uv run python scripts/preview.py
+
+  export:
+    desc: Export STEP (primary for print services), 3MF, and STL artifacts
+    cmds:
+      - uv run python scripts/export.py {{.CLI_ARGS}}
+
+  check:
+    desc: Run full local verification (lint + test + export)
+    cmds:
+      - task: lint
+      - task: test
+      - task: export
+
+  clean:
+    desc: Remove generated build artifacts
+    cmds:
+      - rm -rf dist/ .pytest_cache/ .ruff_cache/
