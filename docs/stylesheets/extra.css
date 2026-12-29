@@ -14,7 +14,11 @@
   height: 680px;
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 6px;
-  background: #f4f6f8;
+  background: #e2e8f0;
+}
+
+[data-md-color-scheme="slate"] .model-viewer {
+  background: #1e1e2e;
 }
 
 .model-viewer-frame {

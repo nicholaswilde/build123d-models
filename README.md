@@ -2,6 +2,7 @@
 
 [![ci](https://img.shields.io/github/actions/workflow/status/nicholaswilde/build123d-models/ci.yml?label=ci&style=for-the-badge&branch=main&logo=github-actions)](https://github.com/nicholaswilde/build123d-models/actions/workflows/ci.yml)
 [![docs](https://img.shields.io/badge/docs-zensical-blue?style=for-the-badge)](https://nicholaswilde.io/build123d-models)
+[![Coveralls](https://img.shields.io/coveralls/github/nicholaswilde/build123d-models/main?style=for-the-badge&logo=coveralls)](https://coveralls.io/github/nicholaswilde/build123d-models?branch=main)
 [![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
@@ -25,6 +26,7 @@ task docs:serve
 | Model | Dimensions | Docs | Source |
 | :--- | :--- | :--- | :--- |
 | `example_bracket` | 60mm × 30mm × 6mm | [View model](https://nicholaswilde.io/build123d-models/models/example_bracket/) | [`models/example_bracket/`](models/example_bracket/) |
+| `zigbee_garland_enclosure` | 60.5mm × 51.2mm × 43.2mm | [View model](https://nicholaswilde.io/build123d-models/models/zigbee_garland_enclosure/) | [`models/zigbee_garland_enclosure/`](models/zigbee_garland_enclosure/) |
 
 ---
 

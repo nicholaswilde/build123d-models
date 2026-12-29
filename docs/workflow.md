@@ -73,6 +73,9 @@ Two local viewers are supported:
 | `task lint:fix` | Auto-fix Python, Markdown, and TOML formatting issues |
 | `task test` | Run full geometry, DFM, and tooling `pytest` suite |
 | `task test:model MODEL=<name>` | Run tests for a single model |
+| `task coverage` | Run tests and print coverage summary |
+| `task coverage:report` | Run tests and generate `coverage/lcov.info` for Coveralls |
+| `task coverage:upload` | Upload `coverage/lcov.info` to Coveralls (local token required) |
 | `task preview MODEL=<name>` | Live browser preview via `ocp_viewer` (default: `example_bracket`) |
 | `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
 | `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
@@ -82,11 +85,11 @@ Two local viewers are supported:
 | `task docs:serve` | Prepare docs assets and serve Zensical site at `http://0.0.0.0:8000` |
 | `task llms` | Regenerate `llms-full.txt` from `llms.txt` and Markdown docs |
 | `task check` | Run full local verification (`lint` + `test` + `export`) |
-| `task clean` | Remove `dist/`, `site/`, generated docs assets, and local caches |
+| `task clean` | Remove `dist/`, `site/`, generated docs assets, coverage artifacts, and local caches |
 
 ## :shield: Continuous Integration
 
-- **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest`, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
+- **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest` with LCOV coverage upload to Coveralls, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
 - **Docs (`.github/workflows/docs.yml`):** Exports CAD models, builds projection SVGs and interactive `<model-viewer>` HTML pages, builds the Zensical site, and deploys to GitHub Pages via separate `build` and `deploy` jobs.
 
 ## :robot: AI Agent Context

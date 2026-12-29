@@ -2,6 +2,8 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
+dotenv: [".env"]
+
 vars:
   MODEL: '{{.MODEL | default "example_bracket"}}'
   HOST: '{{.HOST | default "0.0.0.0"}}'
@@ -105,6 +107,29 @@ tasks:
     cmds:
       - uv run pytest -v models/{{.MODEL}}/
 
+  coverage:
+    desc: Run tests and generate coverage report (stdout summary)
+    cmds:
+      - uv run pytest -v --cov --cov-report=term-missing
+
+  coverage:report:
+    desc: Run tests and generate LCOV coverage report (for Coveralls)
+    cmds:
+      - uv run pytest -v --cov --cov-report=term-missing --cov-report=lcov:coverage/lcov.info
+
+  coverage:upload:
+    desc: Upload coverage report to Coveralls (requires coveralls CLI and COVERALLS_REPO_TOKEN)
+    preconditions:
+      - sh: test -f coverage/lcov.info
+        msg: "coverage/lcov.info not found. Run 'task coverage:report' first."
+      - sh: command -v coveralls >/dev/null 2>&1
+        msg: "coveralls CLI not found in PATH."
+      - sh: '[ -n "{{.COVERALLS_REPO_TOKEN}}" ]'
+        msg: "COVERALLS_REPO_TOKEN is not set."
+    cmds:
+      - coveralls report coverage/lcov.info -n -r "{{.COVERALLS_REPO_TOKEN}}"
+    silent: true
+
   preview:
     desc: "Start live browser preview via ocp_viewer (usage: task preview MODEL=example_bracket)"
     cmds:
@@ -181,6 +206,7 @@ tasks:
       - task: export
 
   clean:
-    desc: Remove generated build artifacts and caches
+    desc: Remove generated build, docs, and coverage artifacts and caches
     cmds:
       - rm -rf dist/ site/ .cache/ docs/assets/models/ docs/viewer/ .pytest_cache/ .ruff_cache/ .rumdl_cache/
+      - rm -rf .coverage coverage/ htmlcov/ coverage.xml

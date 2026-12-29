@@ -183,7 +183,7 @@ This repository contains parametric 3D CAD solid models written in Python using 
 - Prefix shell commands with `rtk` when running test, lint, git, or build commands.
 - Manage all Python dependencies at the project level via `uv add` / `uv add --dev` and `uv sync --all-groups` (never install packages globally or invoke system `python`/`pip`).
 - Use `uv run` for all Python execution.
-- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
+- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task coverage`, `task coverage:report`, `task coverage:upload`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
 - Keep `llms.txt` updated when docs or skills change and regenerate `llms-full.txt` via `task llms`.
 
 ## Modeling & TDD Workflow

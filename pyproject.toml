@@ -10,6 +10,7 @@ dependencies = ["bd-warehouse>=0.4.0", "build123d>=0.13.0"]
 dev = [
   "ocp-viewer>=1.4.0",
   "pytest>=9.2.0",
+  "pytest-cov>=7.1.0",
   "ruff>=0.17.8",
   "trimesh>=5.2.6",
   "yacv-server>=0.13.0",
@@ -28,3 +29,15 @@ extend-exclude = [".agents", "dist", "site"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.coverage.run]
+source = ["models", "scripts"]
+omit = ["*/test_*.py", "*/__init__.py"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+  "pragma: no cover",
+  "if __name__ == .__main__.:",
+  "if TYPE_CHECKING:",
+]

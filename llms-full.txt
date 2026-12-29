@@ -11,6 +11,7 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 - [Docs Home](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/index.md): Documentation landing page, STEP guidance, features, and model catalog
 - [Docs Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/workflow.md): TDD workflow, DFM rules, task reference, previewers, and CI overview
 - [Example Bracket Page](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/models/example_bracket.md): Per-model page with projection SVGs, interactive 3D viewer, and downloads
+- [Zigbee Garland Enclosure Page](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/docs/models/zigbee_garland_enclosure.md): Per-model page for the 3-part `zigbee-garland-controller` + `103450` LiPo enclosure
 - [AGENTS.md](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/AGENTS.md): Repository rules, tooling standards, and modeling/TDD workflow
 - [Skills Catalog](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills_catalog.md): Custom agent skills index
 - [Skill: new-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/new-model/SKILL.md): Scaffold and TDD-verify a new parametric CAD model
@@ -19,13 +20,15 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 
 ## Code
 
-- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions
+- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions (including coverage tasks)
+- [CI Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/ci.yml): PR and `main` checks running Ruff, pytest with LCOV Coveralls upload, and CAD exports
 - [Docs Workflow CI](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/docs.yml): Split build/deploy GitHub Pages workflow for Zensical
 - [tests/helpers.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/tests/helpers.py): Geometry, bounding-box, manifold mesh, and interference assertions
 - [scripts/export.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/export.py): STEP, STL, and 3MF export runner
 - [scripts/prepare_docs_assets.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/prepare_docs_assets.py): Projection SVGs, export copies, and `<model-viewer>` HTML generator
 - [scripts/preview.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/preview.py): Local browser viewer entry point
 - [models/example_bracket/model.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/models/example_bracket/model.py): Reference parametric mounting bracket model
+- [models/zigbee_garland_enclosure/model.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/models/zigbee_garland_enclosure/model.py): 3-part parametric enclosure for `zigbee-garland-controller` PCB and `103450` LiPo battery
 
 ## Optional
 
@@ -40,6 +43,7 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 
 [![ci](https://img.shields.io/github/actions/workflow/status/nicholaswilde/build123d-models/ci.yml?label=ci&style=for-the-badge&branch=main&logo=github-actions)](https://github.com/nicholaswilde/build123d-models/actions/workflows/ci.yml)
 [![docs](https://img.shields.io/badge/docs-zensical-blue?style=for-the-badge)](https://nicholaswilde.io/build123d-models)
+[![Coveralls](https://img.shields.io/coveralls/github/nicholaswilde/build123d-models/main?style=for-the-badge&logo=coveralls)](https://coveralls.io/github/nicholaswilde/build123d-models?branch=main)
 [![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
@@ -63,6 +67,7 @@ task docs:serve
 | Model | Dimensions | Docs | Source |
 | :--- | :--- | :--- | :--- |
 | `example_bracket` | 60mm × 30mm × 6mm | [View model](https://nicholaswilde.io/build123d-models/models/example_bracket/) | [`models/example_bracket/`](models/example_bracket/) |
+| `zigbee_garland_enclosure` | 60.5mm × 51.2mm × 43.2mm | [View model](https://nicholaswilde.io/build123d-models/models/zigbee_garland_enclosure/) | [`models/zigbee_garland_enclosure/`](models/zigbee_garland_enclosure/) |
 
 ---
 
@@ -280,7 +285,7 @@ This repository contains parametric 3D CAD solid models written in Python using 
 - Prefix shell commands with `rtk` when running test, lint, git, or build commands.
 - Manage all Python dependencies at the project level via `uv add` / `uv add --dev` and `uv sync --all-groups` (never install packages globally or invoke system `python`/`pip`).
 - Use `uv run` for all Python execution.
-- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
+- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task coverage`, `task coverage:report`, `task coverage:upload`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
 - Keep `llms.txt` updated when docs or skills change and regenerate `llms-full.txt` via `task llms`.
 
 ## Modeling & TDD Workflow
@@ -332,6 +337,7 @@ Code-first, TDD-driven parametric 3D CAD solid models built with [build123d](htt
 | Model | Dimensions | Description |
 | :--- | :--- | :--- |
 | [Example Bracket](models/example_bracket.md) | 60mm × 30mm × 6mm | Parametric mounting bracket with two M4 clearance holes and filleted corners |
+| [Zigbee Garland Enclosure](models/zigbee_garland_enclosure.md) | 60.5mm × 51.2mm × 43.2mm | 3-part screw-on enclosure for `zigbee-garland-controller` PCB and `103450` LiPo battery |
 
 Each model page includes tabbed static projections (Isometric, Top, Front), downloadable STEP/3MF/STL exports, and an embedded interactive 3D viewer.
 
@@ -441,6 +447,9 @@ Two local viewers are supported:
 | `task lint:fix` | Auto-fix Python, Markdown, and TOML formatting issues |
 | `task test` | Run full geometry, DFM, and tooling `pytest` suite |
 | `task test:model MODEL=<name>` | Run tests for a single model |
+| `task coverage` | Run tests and print coverage summary |
+| `task coverage:report` | Run tests and generate `coverage/lcov.info` for Coveralls |
+| `task coverage:upload` | Upload `coverage/lcov.info` to Coveralls (local token required) |
 | `task preview MODEL=<name>` | Live browser preview via `ocp_viewer` (default: `example_bracket`) |
 | `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
 | `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
@@ -450,11 +459,11 @@ Two local viewers are supported:
 | `task docs:serve` | Prepare docs assets and serve Zensical site at `http://0.0.0.0:8000` |
 | `task llms` | Regenerate `llms-full.txt` from `llms.txt` and Markdown docs |
 | `task check` | Run full local verification (`lint` + `test` + `export`) |
-| `task clean` | Remove `dist/`, `site/`, generated docs assets, and local caches |
+| `task clean` | Remove `dist/`, `site/`, generated docs assets, coverage artifacts, and local caches |
 
 ## :shield: Continuous Integration
 
-- **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest`, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
+- **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest` with LCOV coverage upload to Coveralls, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
 - **Docs (`.github/workflows/docs.yml`):** Exports CAD models, builds projection SVGs and interactive `<model-viewer>` HTML pages, builds the Zensical site, and deploys to GitHub Pages via separate `build` and `deploy` jobs.
 
 ## :robot: AI Agent Context
@@ -524,6 +533,71 @@ Parametric mounting bracket with two M4 clearance holes and filleted vertical co
 
 - [model.py](https://github.com/nicholaswilde/build123d-models/blob/main/models/example_bracket/model.py)
 - [test_model.py](https://github.com/nicholaswilde/build123d-models/blob/main/models/example_bracket/test_model.py)
+
+
+---
+
+# Source: docs/models/zigbee_garland_enclosure.md
+
+# :bulb: Zigbee Garland Enclosure
+
+Parametric 3-part enclosure (base shell, removable PCB separator tray, and screw-on lid) for the `zigbee-garland-controller` PCB (`45mm × 35mm × 1.6mm`) from [`nicholaswilde/tscircuit-boards`](https://github.com/nicholaswilde/tscircuit-boards) with a stacked `103450` LiPo battery bay.
+
+## :clipboard: Specifications
+
+| Property | Value |
+| :--- | :--- |
+| Outer Dimensions (closed) | `60.5mm × 51.2mm × 43.2mm` (includes `0.2mm` assembly seam) |
+| Target PCB | `zigbee-garland-controller` (`45mm × 35mm × 1.6mm`, 4× M3 at `(±19, ±14)`) |
+| Default Battery Bay | `103450` 2000mAh LiPo pouch (`50mm × 34mm × 10mm`, stacked beneath PCB) |
+| Parts | `base`, `pcb_tray`, `lid` (all support-free with `print_layout=True`) |
+| Wall / Floor / Lid | `2.0mm` / `2.0mm` / `2.5mm` (`1.6mm` separator tray) |
+| Fasteners | 4× M3 screws (corner `Ø2.9mm` blind pilot holes, `Ø3.4mm` lid clearance) |
+| Cutouts | `J_LED` (`+X`), `SW2` (`-Y` with recess), XIAO USB-C (`+Y`), `LED_CHG` peephole (`+Z` lid) |
+| Primary Export | STEP (`.step`) |
+
+## :wrench: Hardware & Assembly Notes
+
+- **Battery bay:** All four PCB mounting holes sit inside the `50mm × 34mm` pouch footprint, so the battery drops into the lower bay (`Z = 2.0–12.0mm`) and the `pcb_tray` rests above it on four 45° corner shelf gussets (`Z = 14.0mm`). Route the JST-PH battery lead up through the `-X` tray notch directly to `J_BAT`.
+- **PCB mounting:** Seat the controller PCB onto the four `Ø5.8mm` tray standoffs and `Ø2.9mm` alignment pins; downward clamping bosses on the lid mate with the pins when closed.
+- **Closure:** Fasten the lid with four M3 self-tapping/machine screws into the outer corner bosses.
+- **Parametric options:** Override `battery_length`, `battery_width`, `battery_thickness` (e.g., `6.0` for a `603450` cell), `screw_pilot_diameter` (e.g., `4.0` for heat-set inserts), or `print_layout=True` for flat support-free printing.
+
+## :eyes: Previews
+
+=== "Isometric"
+
+    ![Zigbee Garland Enclosure isometric view](../assets/models/zigbee_garland_enclosure/iso.svg){ .model-diagram }
+
+=== "Top"
+
+    ![Zigbee Garland Enclosure top view](../assets/models/zigbee_garland_enclosure/top.svg){ .model-diagram }
+
+=== "Front"
+
+    ![Zigbee Garland Enclosure front view](../assets/models/zigbee_garland_enclosure/front.svg){ .model-diagram }
+
+=== "Interactive 3D"
+
+    <div class="model-viewer-frame">
+      <div class="model-viewer-actions">
+        <button type="button" class="md-button" data-model-viewer-fullscreen aria-pressed="false">Full page</button>
+        <a class="md-button" href="../viewer/zigbee_garland_enclosure.html" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </div>
+      <iframe class="model-viewer" src="../viewer/zigbee_garland_enclosure.html" title="Zigbee Garland Enclosure interactive 3D viewer" loading="lazy" allowfullscreen></iframe>
+    </div>
+
+## :inbox_tray: Downloads
+
+- [STEP (`zigbee_garland_enclosure.step`)](../assets/models/zigbee_garland_enclosure/zigbee_garland_enclosure.step) — primary format for 3D printing prototype services
+- [3MF (`zigbee_garland_enclosure.3mf`)](../assets/models/zigbee_garland_enclosure/zigbee_garland_enclosure.3mf) — mesh format for local slicers
+- [STL (`zigbee_garland_enclosure.stl`)](../assets/models/zigbee_garland_enclosure/zigbee_garland_enclosure.stl) — high-resolution mesh export
+
+## :package: Source Files
+
+- [model.py](https://github.com/nicholaswilde/build123d-models/blob/main/models/zigbee_garland_enclosure/model.py)
+- [test_model.py](https://github.com/nicholaswilde/build123d-models/blob/main/models/zigbee_garland_enclosure/test_model.py)
+- [zigbee-garland-controller PCB](https://github.com/nicholaswilde/tscircuit-boards/blob/main/boards/zigbee-garland-controller/index.circuit.tsx)
 
 
 ---

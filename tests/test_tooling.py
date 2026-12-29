@@ -1,4 +1,6 @@
+import json
 import socket
+import struct
 import subprocess
 import sys
 import urllib.request
@@ -57,8 +59,10 @@ def test_preview_load_model_missing_raises() -> None:
 
 
 def test_prepare_docs_assets_generates_outputs(tmp_path: Path) -> None:
-    models_src = Path(__file__).resolve().parent.parent / "models"
-    (tmp_path / "models").symlink_to(models_src, target_is_directory=True)
+    models_src = Path(__file__).resolve().parent.parent / "models" / "example_bracket"
+    models_tmp = tmp_path / "models"
+    models_tmp.mkdir()
+    (models_tmp / "example_bracket").symlink_to(models_src, target_is_directory=True)
     export_model("example_bracket", dist_dir=tmp_path / "dist")
 
     prepared = prepare_docs_assets(tmp_path)
@@ -87,10 +91,27 @@ def test_prepare_docs_assets_generates_outputs(tmp_path: Path) -> None:
         assert artifact.is_file()
         assert artifact.stat().st_size > 0
 
+    glb_bytes = (viewer_dir / "models/example_bracket/example_bracket.glb").read_bytes()
+    chunk_len, _chunk_type = struct.unpack("<II", glb_bytes[12:20])
+    glb_json = json.loads(glb_bytes[20 : 20 + chunk_len].decode("utf-8"))
+    materials = glb_json.get("materials", [])
+    assert len(materials) >= 1
+    pbr = materials[0]["pbrMetallicRoughness"]
+    assert pbr["baseColorFactor"] != [1.0, 1.0, 1.0, 1.0]
+    assert pbr["metallicFactor"] < 0.5
+    assert pbr["roughnessFactor"] >= 0.5
+
+    for page in ("example_bracket.html", "index.html"):
+        html_text = (viewer_dir / page).read_text(encoding="utf-8")
+        assert "prefers-color-scheme: dark" in html_text
+        assert "#1e1e2e" in html_text
+
 
 def test_prepare_docs_assets_missing_dist_raises(tmp_path: Path) -> None:
-    models_src = Path(__file__).resolve().parent.parent / "models"
-    (tmp_path / "models").symlink_to(models_src, target_is_directory=True)
+    models_src = Path(__file__).resolve().parent.parent / "models" / "example_bracket"
+    models_tmp = tmp_path / "models"
+    models_tmp.mkdir()
+    (models_tmp / "example_bracket").symlink_to(models_src, target_is_directory=True)
     with pytest.raises(FileNotFoundError, match=r"example_bracket\.step"):
         prepare_docs_assets(tmp_path)
 

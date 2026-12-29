@@ -14,6 +14,7 @@ nav = [
   { "Home" = "index.md" },
   { "Models" = [
     { "Example Bracket" = "models/example_bracket.md" },
+    { "Zigbee Garland Enclosure" = "models/zigbee_garland_enclosure.md" },
   ] },
   { "Workflow" = "workflow.md" },
 ]

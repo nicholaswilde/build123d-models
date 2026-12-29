@@ -35,8 +35,15 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
 
-      - name: Run geometry & DFM tests
-        run: uv run pytest -v
+      - name: Run geometry & DFM tests with coverage
+        run: uv run pytest -v --cov --cov-report=term-missing --cov-report=lcov:coverage/lcov.info
+
+      - name: Upload coverage to Coveralls
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: coverallsapp/github-action@v2
+        with:
+          files: coverage/lcov.info
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Export STEP, 3MF, and STL artifacts
         run: uv run python scripts/export.py

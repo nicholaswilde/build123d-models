@@ -18,6 +18,7 @@ Code-first, TDD-driven parametric 3D CAD solid models built with [build123d](htt
 | Model | Dimensions | Description |
 | :--- | :--- | :--- |
 | [Example Bracket](models/example_bracket.md) | 60mm × 30mm × 6mm | Parametric mounting bracket with two M4 clearance holes and filleted corners |
+| [Zigbee Garland Enclosure](models/zigbee_garland_enclosure.md) | 60.5mm × 51.2mm × 43.2mm | 3-part screw-on enclosure for `zigbee-garland-controller` PCB and `103450` LiPo battery |
 
 Each model page includes tabbed static projections (Isometric, Top, Front), downloadable STEP/3MF/STL exports, and an embedded interactive 3D viewer.
 

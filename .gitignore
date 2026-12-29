@@ -7,6 +7,16 @@ __pycache__/
 .rumdl_cache/
 .task/
 
+# Coverage
+.coverage
+.coverage.*
+coverage/
+coverage.xml
+lcov*.info
+*.lcov
+*.lcov.info
+htmlcov/
+
 # Build & CAD exports
 dist/
 *.step
