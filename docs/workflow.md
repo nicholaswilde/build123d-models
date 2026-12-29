@@ -8,6 +8,8 @@ All models in this repository follow a Red -> Green -> Refactor TDD workflow wit
 
     - `__init__.py` (empty)
 
+    - `model.json` manifest (`name`, `version`, `description`) used for per-model releases
+
     - `model.py` exposing `build(...) -> Part | Compound` with typed millimeter parameters
 
     - `test_model.py` importing assertions from `tests/helpers.py` (`assert_valid_solid`, `assert_bounding_box`, `assert_print_ready_mesh`, and `assert_no_interference` for multi-part assemblies)
@@ -80,6 +82,8 @@ Two local viewers are supported:
 | `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
 | `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
 | `task export -- <name>` | Export a specific model |
+| `task release MODEL=<name> [BUMP=<ver>]` | Bump `model.json`, verify, tag `<name>/v<ver>`, and push release |
+| `task release:summary MODEL=<name> -- [range]` | Generate categorized per-model release notes (use `--dry-run` to preview) |
 | `task docs:assets` | Export models and generate SVG projections, downloads, and GLB viewers |
 | `task docs:build` | Prepare docs assets and build static Zensical site in `site/` |
 | `task docs:serve` | Prepare docs assets and serve Zensical site at `http://0.0.0.0:8000` |
@@ -91,6 +95,7 @@ Two local viewers are supported:
 
 - **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest` with LCOV coverage upload to Coveralls, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
 - **Docs (`.github/workflows/docs.yml`):** Exports CAD models, builds projection SVGs and interactive `<model-viewer>` HTML pages, builds the Zensical site, and deploys to GitHub Pages via separate `build` and `deploy` jobs.
+- **Release (`.github/workflows/release.yml`):** Triggered by `<model>/v<semver>` tags (or `workflow_dispatch`), validates `model.json`, runs Ruff and targeted `pytest`, exports STEP/3MF/STL and projection SVGs, packages zip bundle + `SHA256SUMS`, generates notes via `scripts/release_summary.py`, and publishes with `--latest=false`.
 
 ## :robot: AI Agent Context
 

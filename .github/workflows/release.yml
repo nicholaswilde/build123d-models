@@ -1,0 +1,277 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "*/v[0-9]+.[0-9]+.[0-9]+"
+      - "*/v[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model directory name under models/ (e.g. zigbee_garland_enclosure)"
+        required: true
+        type: string
+      version:
+        description: "Version for dry-run build (e.g. 0.0.0-test)"
+        required: false
+        default: "0.0.0-test"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-build:
+    name: Validate, Build & Package Model
+    runs-on: ubuntu-latest
+    outputs:
+      model: ${{ steps.meta.outputs.model }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Parse and validate release metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODEL="${{ inputs.model }}"
+            VERSION="${{ inputs.version }}"
+            TAG="${MODEL}/v${VERSION}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            MODEL="${TAG%/v*}"
+            VERSION="${TAG##*/v}"
+          fi
+
+          if [ -z "$MODEL" ] || [ -z "$VERSION" ] || [ "$MODEL" = "$TAG" ]; then
+            echo "Invalid release tag format: ${TAG}. Expected <model>/v<semver>."
+            exit 1
+          fi
+
+          if [ ! -f "models/${MODEL}/model.py" ]; then
+            echo "Model entrypoint not found: models/${MODEL}/model.py"
+            exit 1
+          fi
+
+          if [ ! -f "models/${MODEL}/model.json" ]; then
+            echo "Model manifest not found: models/${MODEL}/model.json"
+            exit 1
+          fi
+
+          MANIFEST_NAME="$(jq -r '.name' "models/${MODEL}/model.json")"
+          MANIFEST_VERSION="$(jq -r '.version' "models/${MODEL}/model.json")"
+
+          if [ "$MANIFEST_NAME" != "$MODEL" ]; then
+            echo "model.json name (${MANIFEST_NAME}) does not match model directory (${MODEL})."
+            exit 1
+          fi
+
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "$MANIFEST_VERSION" != "$VERSION" ]; then
+            echo "Tag version (${VERSION}) does not match models/${MODEL}/model.json version (${MANIFEST_VERSION})."
+            exit 1
+          fi
+
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE="true"
+          else
+            PRERELEASE="false"
+          fi
+
+          echo "model=${MODEL}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${MODEL} v${VERSION} (tag: ${TAG}, prerelease: ${PRERELEASE})"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install project dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Lint & format check
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Run model and shared tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="${{ steps.meta.outputs.model }}"
+          uv run pytest -v "models/${MODEL}/" tests/
+
+      - name: Export CAD model (STEP, 3MF, STL)
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="${{ steps.meta.outputs.model }}"
+          uv run python scripts/export.py "$MODEL"
+
+      - name: Package release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="${{ steps.meta.outputs.model }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          DIST_DIR="dist/${MODEL}"
+          OUT_DIR="${GITHUB_WORKSPACE}/release-assets"
+
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+
+          for ext in step 3mf stl; do
+            SRC="${DIST_DIR}/${MODEL}.${ext}"
+            if [ ! -f "$SRC" ]; then
+              echo "Missing exported artifact: ${SRC}"
+              exit 1
+            fi
+            cp "$SRC" "${OUT_DIR}/${MODEL}-v${VERSION}.${ext}"
+          done
+
+          PREVIEWS_DIR="$(mktemp -d)"
+          trap 'rm -rf "$PREVIEWS_DIR"' EXIT
+          uv run python -c '
+          import pathlib, sys
+          from importlib import import_module
+          sys.path.insert(0, ".")
+          from scripts.prepare_docs_assets import render_projection_svgs
+          model_name = sys.argv[1]
+          out_dir = pathlib.Path(sys.argv[2])
+          shape = import_module(f"models.{model_name}.model").build()
+          render_projection_svgs(shape, out_dir)
+          ' "$MODEL" "$PREVIEWS_DIR"
+
+          for svg in iso.svg top.svg front.svg; do
+            if [ ! -f "${PREVIEWS_DIR}/${svg}" ]; then
+              echo "Missing required preview SVG: ${PREVIEWS_DIR}/${svg}"
+              exit 1
+            fi
+            cp "${PREVIEWS_DIR}/${svg}" "${OUT_DIR}/${MODEL}-v${VERSION}-${svg}"
+          done
+
+          cp LICENSE "${OUT_DIR}/LICENSE"
+          if [ -f "models/${MODEL}/README.md" ]; then
+            cp "models/${MODEL}/README.md" "${OUT_DIR}/README.md"
+          else
+            cp README.md "${OUT_DIR}/README.md"
+          fi
+
+          BUNDLE_ROOT="$(mktemp -d)"
+          trap 'rm -rf "$PREVIEWS_DIR" "$BUNDLE_ROOT"' EXIT
+          BUNDLE_DIR="${BUNDLE_ROOT}/${MODEL}-v${VERSION}"
+          mkdir -p "${BUNDLE_DIR}/previews"
+
+          for ext in step 3mf stl; do
+            cp "${OUT_DIR}/${MODEL}-v${VERSION}.${ext}" "${BUNDLE_DIR}/${MODEL}.${ext}"
+          done
+          for svg in iso.svg top.svg front.svg; do
+            cp "${OUT_DIR}/${MODEL}-v${VERSION}-${svg}" "${BUNDLE_DIR}/previews/${svg}"
+          done
+          cp "${OUT_DIR}/LICENSE" "${BUNDLE_DIR}/LICENSE"
+          cp "${OUT_DIR}/README.md" "${BUNDLE_DIR}/README.md"
+
+          (cd "$BUNDLE_ROOT" && zip -r "${OUT_DIR}/${MODEL}-v${VERSION}.zip" "${MODEL}-v${VERSION}")
+
+          (cd "$OUT_DIR" && sha256sum -- * | sort -k2 > SHA256SUMS && sha256sum -c SHA256SUMS)
+
+      - name: Generate release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="${{ steps.meta.outputs.model }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          uv run python scripts/release_summary.py --model "$MODEL" "$TAG" --dry-run --output release-notes.md
+
+      - name: Upload release assets artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+          retention-days: 7
+
+      - name: Upload release notes artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          retention-days: 7
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [validate-and-build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+
+      - name: Download release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: .
+
+      - name: Create or update draft release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          MODEL="${{ needs.validate-and-build.outputs.model }}"
+          VERSION="${{ needs.validate-and-build.outputs.version }}"
+          TAG="${{ needs.validate-and-build.outputs.tag }}"
+          PRERELEASE="${{ needs.validate-and-build.outputs.prerelease }}"
+          TITLE="${MODEL} v${VERSION}"
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"
+            gh release edit "$TAG" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --draft \
+              --latest=false \
+              --prerelease="$PRERELEASE" \
+              --repo "${{ github.repository }}"
+          else
+            CREATE_ARGS=(
+              "$TAG"
+              release-assets/*
+              --draft
+              --latest=false
+              --verify-tag
+              --title "$TITLE"
+              --notes-file release-notes.md
+              --repo "${{ github.repository }}"
+            )
+            if [ "$PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            gh release create "${CREATE_ARGS[@]}"
+          fi
+
+      - name: Publish GitHub release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "${{ needs.validate-and-build.outputs.tag }}" \
+            --draft=false \
+            --latest=false \
+            --prerelease="${{ needs.validate-and-build.outputs.prerelease }}" \
+            --repo "${{ github.repository }}"

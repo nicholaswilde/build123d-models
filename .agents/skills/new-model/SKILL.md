@@ -11,6 +11,7 @@ Scaffold and verify parametric `build123d` CAD model.
 
 1. Create package files under `models/<model_name>/`:
    - `__init__.py` (empty)
+   - `model.json`: manifest with `name` (matching dir), `version` (starting at `"0.1.0"`), and `description`.
    - `model.py`: expose `build(...) -> Part | Compound` with typed mm params.
    - `test_model.py`: import assertions from `tests/helpers.py`:
      - `assert_valid_solid(model)`

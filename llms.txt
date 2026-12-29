@@ -17,12 +17,17 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 - [Skill: new-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/new-model/SKILL.md): Scaffold and TDD-verify a new parametric CAD model
 - [Skill: export-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/export-model/SKILL.md): Export STEP, STL, and 3MF artifacts via scripts/export.py
 - [Skill: preview-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/preview-model/SKILL.md): Launch live local browser CAD preview (ocp_viewer or yacv-server)
+- [Skill: release](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/release/SKILL.md): Cut independent per-model releases (`<model>/v<semver>`) via `scripts/release.sh`
+- [Skill: release-summary](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/release-summary/SKILL.md): Generate per-model GitHub release notes via `scripts/release_summary.py`
 
 ## Code
 
-- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions (including coverage tasks)
+- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions (including coverage and release tasks)
 - [CI Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/ci.yml): PR and `main` checks running Ruff, pytest with LCOV Coveralls upload, and CAD exports
+- [Release Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/release.yml): Per-model `<model>/v<semver>` release workflow packaging STEP/3MF/STL, SVGs, zip bundle, `SHA256SUMS`, and notes
 - [Docs Workflow CI](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/docs.yml): Split build/deploy GitHub Pages workflow for Zensical
+- [scripts/release.sh](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/release.sh): Bump `model.json`, verify, tag `<model>/v<semver>`, and push atomically
+- [scripts/release_summary.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/release_summary.py): Generate categorized per-model GitHub release notes from scoped git history
 - [tests/helpers.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/tests/helpers.py): Geometry, bounding-box, manifold mesh, and interference assertions
 - [scripts/export.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/export.py): STEP, STL, and 3MF export runner
 - [scripts/prepare_docs_assets.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/prepare_docs_assets.py): Projection SVGs, export copies, and `<model-viewer>` HTML generator

@@ -17,12 +17,17 @@ Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile
 - [Skill: new-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/new-model/SKILL.md): Scaffold and TDD-verify a new parametric CAD model
 - [Skill: export-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/export-model/SKILL.md): Export STEP, STL, and 3MF artifacts via scripts/export.py
 - [Skill: preview-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/preview-model/SKILL.md): Launch live local browser CAD preview (ocp_viewer or yacv-server)
+- [Skill: release](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/release/SKILL.md): Cut independent per-model releases (`<model>/v<semver>`) via `scripts/release.sh`
+- [Skill: release-summary](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/release-summary/SKILL.md): Generate per-model GitHub release notes via `scripts/release_summary.py`
 
 ## Code
 
-- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions (including coverage tasks)
+- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions (including coverage and release tasks)
 - [CI Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/ci.yml): PR and `main` checks running Ruff, pytest with LCOV Coveralls upload, and CAD exports
+- [Release Workflow](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/release.yml): Per-model `<model>/v<semver>` release workflow packaging STEP/3MF/STL, SVGs, zip bundle, `SHA256SUMS`, and notes
 - [Docs Workflow CI](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.github/workflows/docs.yml): Split build/deploy GitHub Pages workflow for Zensical
+- [scripts/release.sh](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/release.sh): Bump `model.json`, verify, tag `<model>/v<semver>`, and push atomically
+- [scripts/release_summary.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/release_summary.py): Generate categorized per-model GitHub release notes from scoped git history
 - [tests/helpers.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/tests/helpers.py): Geometry, bounding-box, manifold mesh, and interference assertions
 - [scripts/export.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/export.py): STEP, STL, and 3MF export runner
 - [scripts/prepare_docs_assets.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/prepare_docs_assets.py): Projection SVGs, export copies, and `<model-viewer>` HTML generator
@@ -285,12 +290,12 @@ This repository contains parametric 3D CAD solid models written in Python using 
 - Prefix shell commands with `rtk` when running test, lint, git, or build commands.
 - Manage all Python dependencies at the project level via `uv add` / `uv add --dev` and `uv sync --all-groups` (never install packages globally or invoke system `python`/`pip`).
 - Use `uv run` for all Python execution.
-- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task coverage`, `task coverage:report`, `task coverage:upload`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
+- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task coverage`, `task coverage:report`, `task coverage:upload`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task release`, `task release:summary`, `task docs:assets`, `task docs:build`, `task docs:serve`, `task llms`, `task check`).
 - Keep `llms.txt` updated when docs or skills change and regenerate `llms-full.txt` via `task llms`.
 
 ## Modeling & TDD Workflow
 
-1. Create every new model under `models/<model_name>/model.py` exposing a `build(...) -> Part | Compound` function with typed millimeter parameters.
+1. Create every new model under `models/<model_name>/model.py` exposing a `build(...) -> Part | Compound` function with typed millimeter parameters, alongside `models/<model_name>/model.json` (`name`, `version`, `description`) for independent per-model releases.
 2. Write `models/<model_name>/test_model.py` using `tests/helpers.py`:
    - Always call `assert_valid_solid(model)`
    - Always call `assert_bounding_box(...)` for critical dimensions
@@ -382,6 +387,8 @@ All models in this repository follow a Red -> Green -> Refactor TDD workflow wit
 
     - `__init__.py` (empty)
 
+    - `model.json` manifest (`name`, `version`, `description`) used for per-model releases
+
     - `model.py` exposing `build(...) -> Part | Compound` with typed millimeter parameters
 
     - `test_model.py` importing assertions from `tests/helpers.py` (`assert_valid_solid`, `assert_bounding_box`, `assert_print_ready_mesh`, and `assert_no_interference` for multi-part assemblies)
@@ -454,6 +461,8 @@ Two local viewers are supported:
 | `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
 | `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
 | `task export -- <name>` | Export a specific model |
+| `task release MODEL=<name> [BUMP=<ver>]` | Bump `model.json`, verify, tag `<name>/v<ver>`, and push release |
+| `task release:summary MODEL=<name> -- [range]` | Generate categorized per-model release notes (use `--dry-run` to preview) |
 | `task docs:assets` | Export models and generate SVG projections, downloads, and GLB viewers |
 | `task docs:build` | Prepare docs assets and build static Zensical site in `site/` |
 | `task docs:serve` | Prepare docs assets and serve Zensical site at `http://0.0.0.0:8000` |
@@ -465,6 +474,7 @@ Two local viewers are supported:
 
 - **CI (`.github/workflows/ci.yml`):** Runs `ruff` lint/format checks, `pytest` with LCOV coverage upload to Coveralls, STEP/3MF/STL exports, and uploads `cad-exports` artifacts on every PR and push to `main`.
 - **Docs (`.github/workflows/docs.yml`):** Exports CAD models, builds projection SVGs and interactive `<model-viewer>` HTML pages, builds the Zensical site, and deploys to GitHub Pages via separate `build` and `deploy` jobs.
+- **Release (`.github/workflows/release.yml`):** Triggered by `<model>/v<semver>` tags (or `workflow_dispatch`), validates `model.json`, runs Ruff and targeted `pytest`, exports STEP/3MF/STL and projection SVGs, packages zip bundle + `SHA256SUMS`, generates notes via `scripts/release_summary.py`, and publishes with `--latest=false`.
 
 ## :robot: AI Agent Context
 
@@ -613,6 +623,8 @@ Catalog of custom Antigravity agent skills available in `build123d-models`.
 | [`export-model`](skills/export-model/SKILL.md) | Export STEP (primary for print services), high-res STL, and 3MF artifacts via `scripts/export.py` | `task export` / `task export -- <model_name>` |
 | [`new-model`](skills/new-model/SKILL.md) | Scaffold and TDD-verify a new parametric `build123d` model with DFM tolerances and manifold tests | `task check` |
 | [`preview-model`](skills/preview-model/SKILL.md) | Launch live local browser CAD preview via `ocp_viewer` or `yacv-server` | `task preview MODEL=<name>` / `task preview:yacv MODEL=<name>` |
+| [`release`](skills/release/SKILL.md) | Cut an independent per-model release (`<model>/v<semver>`) via `scripts/release.sh` | `task release MODEL=<name> [BUMP=<ver>]` |
+| [`release-summary`](skills/release-summary/SKILL.md) | Generate categorized per-model GitHub release notes via `scripts/release_summary.py` | `task release:summary MODEL=<name> -- [range]` |
 
 
 ---
@@ -671,6 +683,7 @@ Scaffold and verify parametric `build123d` CAD model.
 
 1. Create package files under `models/<model_name>/`:
    - `__init__.py` (empty)
+   - `model.json`: manifest with `name` (matching dir), `version` (starting at `"0.1.0"`), and `description`.
    - `model.py`: expose `build(...) -> Part | Compound` with typed mm params.
    - `test_model.py`: import assertions from `tests/helpers.py`:
      - `assert_valid_solid(model)`
@@ -729,3 +742,91 @@ Run local browser viewer via `scripts/preview.py`. `MODEL` defaults to `example_
 
 - Model must expose `build()` in `models/<model_name>/model.py`.
 - Supported `VIEWER` values: `ocp` (default) or `yacv`.
+
+
+---
+
+# Source: .agents/skills/release-summary/SKILL.md
+
+---
+name: release-summary
+description: Generates per-model GitHub release notes from git logs scoped to models/<model> and docs/models/<model>.md using scripts/release_summary.py. Trigger: /release-summary, "release summary", "generate release notes".
+---
+
+# /release-summary [model] [range]
+
+Generates categorized Markdown release notes for a single CAD model and updates the existing GitHub release in-place.
+
+## Protocol
+
+1. **Resolve Model**: Pass `--model <name>`, let it infer from `<model>/vX.Y.Z` tag range, or rely on `MODEL` from environment / root `.env`.
+
+2. **Preview or Update**:
+
+   ```bash
+   # Preview without updating GitHub
+   rtk task release:summary MODEL=<model> -- --dry-run
+   rtk uv run python scripts/release_summary.py --model <model> [range] --dry-run
+
+   # Update existing GitHub release in-place
+   rtk task release:summary MODEL=<model> -- [range]
+   rtk uv run python scripts/release_summary.py --model <model> [range]
+   ```
+
+   - Range accepts `<model>/v0.1.0..v0.2.0`, `<model>/v0.1.0..<model>/v0.2.0`, `v0.1.0..v0.2.0` (auto-prefixed with `<model>/`), `<model>/v0.1.0 to <model>/v0.2.0`, or a single tag.
+   - Omit range to auto-select the latest two `<model>/v*` tags (or single tag / `HEAD`).
+   - Pass `--all-paths` to include commits outside `models/<model>` and `docs/models/<model>.md`.
+
+3. **Special Thanks**: Pass `--thanks "<Name>"` (and optional `--for "<reason>"`) or a full message to emit `### 🙏 **Special Thanks**`.
+
+4. **Release Flags**: Updates in-place via `gh release edit` without forcing `--draft`, `--prerelease`, or `--latest`; pass them explicitly when needed. Falls back to `gh release create --draft --latest=false` if the release does not exist yet.
+
+5. **PR & Issue Refs**: Deduplicates `#N` and GitHub issue/PR URLs from subjects and bodies; merges inline on categorized bullets and places remaining refs under `**Related Issues & PRs**`.
+
+
+---
+
+# Source: .agents/skills/release/SKILL.md
+
+---
+name: release
+description: Cuts independent per-model releases in build123d-models using models/<model>/model.json and <model>/v<semver> tags via scripts/release.sh. Trigger: /release, "release model", "cut release", "tag release".
+---
+
+# /release [model] [patch|minor|major|<version>]
+
+Cuts a versioned GitHub Release for a single CAD model using `models/<model>/model.json` and `<model>/v<semver>` tags.
+
+## Protocol
+
+1. **Resolve Model**: Use explicit `<model>` arg, else read `MODEL=` from environment / root `.env` (never print unrelated keys or commit `.env`).
+
+2. **Dry-Run First (optional / when confirming)**:
+
+   ```bash
+   rtk task release MODEL=<model> [BUMP=<patch|minor|major|ver>] -- --dry-run
+   # or
+   ./scripts/release.sh --dry-run <model> [patch|minor|major|<ver>]
+   ```
+
+3. **Cut Release**: Runs `task lint`, `uv run pytest -v models/<model>/ tests/`, and `task export -- <model>`, bumps `models/<model>/model.json`, validates JSON, commits `chore(release): bump <model> to v<version>` if changed, tags `<model>/v<version>`, and pushes atomically to `origin main`:
+
+   ```bash
+   rtk task release MODEL=<model> [BUMP=<patch|minor|major|ver>]
+   # or
+   ./scripts/release.sh <model> [patch|minor|major|<ver>]
+   ```
+
+   - Initial release with no `<model>/v*` tag uses `model.json` version (e.g. `0.1.0`) when `BUMP` is omitted.
+   - Subsequent releases with no `BUMP` default to `patch`.
+   - Releases must run from a clean `main` branch.
+
+4. **Monitor Release Workflow**: Triggered on `*/v[0-9]+.[0-9]+.[0-9]+` and prerelease tags:
+
+   ```bash
+   rtk gh run list --workflow=release.yml --limit 5 | cat
+   rtk gh release view <model>/v<version> | cat
+   ```
+
+   Releases publish with `--latest=false` so one model never hijacks the repo-wide Latest badge.
+   Attached assets include STEP, 3MF, STL, `iso.svg`, `top.svg`, `front.svg` projections, combined bundle zip, `LICENSE`, `README.md`, and `SHA256SUMS`.

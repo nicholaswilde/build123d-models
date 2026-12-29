@@ -150,6 +150,18 @@ tasks:
     cmds:
       - uv run python scripts/export.py {{.CLI_ARGS}}
 
+  release:
+    desc: "Cut a per-model release (usage: task release [MODEL=<name>] [BUMP=patch|minor|major|<ver>] [-- --dry-run])"
+    cmds:
+      - >-
+        ./scripts/release.sh {{.MODEL}}{{if .BUMP}} {{.BUMP}}{{end}}{{if .CLI_ARGS}}
+        {{.CLI_ARGS}}{{end}}
+
+  release:summary:
+    desc: "Generate per-model release notes (usage: task release:summary [MODEL=<name>] [-- <range> --dry-run])"
+    cmds:
+      - uv run python scripts/release_summary.py --model {{.MODEL}}{{if .CLI_ARGS}} {{.CLI_ARGS}}{{end}}
+
   docs:assets:
     desc: Export CAD models and prepare Zensical projection SVGs and 3D viewers
     cmds:
