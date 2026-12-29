@@ -1,5 +1,7 @@
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -176,3 +178,187 @@ def test_all_model_manifests_valid() -> None:
         assert data["name"] == name
         assert SEMVER_RE.match(data["version"]), f"Invalid semver: {data['version']}"
         assert isinstance(data["description"], str) and data["description"].strip()
+
+
+def test_git_helpers_and_slug(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen_cmds: list[list[str]] = []
+
+    def _fake_output(cmd: list[str], text: bool = False) -> str:
+        seen_cmds.append(cmd)
+        assert text is True
+        if cmd[:3] == ["git", "remote", "get-url"]:
+            return "git@github.com:org/repo.git\n"
+        if cmd[:3] == ["git", "tag", "-l"]:
+            return "example_bracket/v0.2.0\n\nexample_bracket/v0.1.0\n"
+        if cmd[:2] == ["git", "log"]:
+            return "feat: add tab\x1fbody line\x1e   \x1e"
+        return "ok\n"
+
+    monkeypatch.setattr(release_summary.subprocess, "check_output", _fake_output)
+    assert release_summary.run_cmd(["echo", "ok"]) == "ok"
+    assert release_summary.get_repo_slug() == "org/repo"
+    assert release_summary.list_model_tags("example_bracket") == [
+        "example_bracket/v0.2.0",
+        "example_bracket/v0.1.0",
+    ]
+    assert release_summary.resolve_range("example_bracket", None) == (
+        "example_bracket/v0.1.0..example_bracket/v0.2.0",
+        "example_bracket/v0.2.0",
+    )
+    assert release_summary.resolve_range("example_bracket", "HEAD", all_tags=[]) == ("HEAD", "HEAD")
+
+    assert release_summary.parse_git_commits("HEAD") == [("feat: add tab", "body line")]
+    assert release_summary.parse_git_commits("HEAD", paths=["models/a"]) == [
+        ("feat: add tab", "body line")
+    ]
+    assert seen_cmds[-1][-2:] == ["--", "models/a"]
+
+    monkeypatch.setattr(release_summary, "run_cmd", lambda _cmd: "https://github.com/acme/models")
+    assert release_summary.get_repo_slug() == "acme/models"
+
+    monkeypatch.setattr(release_summary, "run_cmd", lambda _cmd: "https://gitlab.com/acme/models")
+    assert release_summary.get_repo_slug() == release_summary.DEFAULT_REPO_SLUG
+
+    def _raise_git(_cmd: list[str]) -> str:
+        raise subprocess.CalledProcessError(1, _cmd)
+
+    monkeypatch.setattr(release_summary, "run_cmd", _raise_git)
+    assert release_summary.get_repo_slug() == release_summary.DEFAULT_REPO_SLUG
+
+    assert release_summary.infer_model_from_range(None) is None
+    assert release_summary.infer_model_from_range("") is None
+    assert release_summary.normalize_tag("   ", "example_bracket") == ""
+    assert release_summary.format_special_thanks(None) is None
+    assert release_summary.format_special_thanks("### Heading") == "### Heading"
+    assert release_summary.format_special_thanks("Alice") == "Huge thanks to **Alice**!"
+
+    out = release_summary.build_summary(
+        [("non-conventional note (#42)", "")],
+        "HEAD",
+        "nicholaswilde/build123d-models",
+    )
+    assert "_Initial release / maintenance update._" in out
+    assert "**Related Issues & PRs**: #42" in out
+
+    assert (
+        release_summary.format_release_title("example_bracket/custom", "example_bracket")
+        == "example_bracket custom"
+    )
+    assert release_summary.format_release_title("plain", None) == "plain"
+    assert release_summary.is_prerelease_tag("plain") is False
+
+
+def test_release_summary_main_cli(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(release_summary, "read_default_model", lambda: None)
+    monkeypatch.setattr(release_summary, "get_repo_slug", lambda: "org/repo")
+    monkeypatch.setattr(sys, "argv", ["release_summary.py"])
+    with pytest.raises(SystemExit) as exc:
+        release_summary.main()
+    assert exc.value.code == 1
+    assert "Specify --model" in capsys.readouterr().err
+
+    recorded_paths: list[list[str] | None] = []
+
+    def _fake_parse(_git_range: str, paths: list[str] | None = None) -> list[tuple[str, str]]:
+        recorded_paths.append(paths)
+        return [("feat(model): add hole", "")]
+
+    monkeypatch.setattr(release_summary, "parse_git_commits", _fake_parse)
+    monkeypatch.setattr(
+        release_summary,
+        "resolve_range",
+        lambda _model, raw: (raw or "HEAD", raw or "HEAD"),
+    )
+
+    out_file = tmp_path / "notes.md"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "release_summary.py",
+            "--model",
+            "example_bracket",
+            "--dry-run",
+            "--output",
+            str(out_file),
+        ],
+    )
+    release_summary.main()
+    assert out_file.is_file()
+    assert "Add hole" in out_file.read_text(encoding="utf-8")
+    assert "Dry run summary output:" in capsys.readouterr().out
+    assert recorded_paths[-1] == ["models/example_bracket", "docs/models/example_bracket.md"]
+
+    monkeypatch.setattr(sys, "argv", ["release_summary.py", "--all-paths", "--dry-run"])
+    release_summary.main()
+    assert recorded_paths[-1] is None
+
+    gh_calls: list[list[str]] = []
+    tmp_files: list[str] = []
+
+    def _fake_run_edit(cmd: list[str]) -> str:
+        gh_calls.append(cmd)
+        if "-F" in cmd:
+            tmp_files.append(cmd[cmd.index("-F") + 1])
+        return "https://github.com/org/repo/releases/tag/example_bracket/v0.2.0"
+
+    monkeypatch.setattr(release_summary, "run_cmd", _fake_run_edit)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "release_summary.py",
+            "--model",
+            "example_bracket",
+            "example_bracket/v0.2.0",
+            "--draft",
+            "--prerelease",
+            "--latest",
+        ],
+    )
+    release_summary.main()
+    assert gh_calls[-1][:4] == ["gh", "release", "edit", "example_bracket/v0.2.0"]
+    assert "--draft" in gh_calls[-1]
+    assert "--prerelease" in gh_calls[-1]
+    assert "--latest" in gh_calls[-1]
+    assert tmp_files and not Path(tmp_files[-1]).exists()
+
+    gh_calls.clear()
+
+    def _fake_edit_then_create(cmd: list[str]) -> str:
+        gh_calls.append(cmd)
+        if "-F" in cmd:
+            tmp_files.append(cmd[cmd.index("-F") + 1])
+        if cmd[:3] == ["gh", "release", "edit"]:
+            raise subprocess.CalledProcessError(1, cmd)
+        return "https://github.com/org/repo/releases/tag/draft"
+
+    monkeypatch.setattr(release_summary, "run_cmd", _fake_edit_then_create)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["release_summary.py", "--model", "example_bracket", "example_bracket/v0.2.0"],
+    )
+    release_summary.main()
+    create_cmd = gh_calls[-1]
+    assert create_cmd[:4] == ["gh", "release", "create", "example_bracket/v0.2.0"]
+    assert "--draft" in create_cmd
+    assert "--latest=false" in create_cmd
+    assert "--prerelease" not in create_cmd
+    assert not Path(tmp_files[-1]).exists()
+
+    gh_calls.clear()
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["release_summary.py", "--model", "example_bracket", "example_bracket/v0.2.0-rc.1"],
+    )
+    release_summary.main()
+    pre_create_cmd = gh_calls[-1]
+    assert pre_create_cmd[:4] == ["gh", "release", "create", "example_bracket/v0.2.0-rc.1"]
+    assert "--prerelease" in pre_create_cmd
+    assert not Path(tmp_files[-1]).exists()
