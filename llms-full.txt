@@ -1,0 +1,479 @@
+# build123d-models
+
+> Code-first, TDD-driven parametric 3D CAD solid models built with build123d, tested with pytest and trimesh, and exported as STEP/STL/3MF for 3D printing prototype services.
+
+Key facts: Python >=3.12,<3.14 managed with `uv`, tasks via `go-task` (`Taskfile.yml`), models under `models/<name>/model.py` exposing `build(...) -> Part | Compound` in millimeters, primary export format is STEP (`dist/<name>/<name>.step`, gitignored).
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/README.md): Overview, quick start, task commands, models table, and preview usage
+- [AGENTS.md](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/AGENTS.md): Repository rules, tooling standards, and modeling/TDD workflow
+- [Skills Catalog](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills_catalog.md): Custom agent skills index
+- [Skill: new-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/new-model/SKILL.md): Scaffold and TDD-verify a new parametric CAD model
+- [Skill: export-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/export-model/SKILL.md): Export STEP, STL, and 3MF artifacts via scripts/export.py
+- [Skill: preview-model](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/.agents/skills/preview-model/SKILL.md): Launch live local browser CAD preview (ocp123d or yacv-server)
+
+## Code
+
+- [Taskfile.yml](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/Taskfile.yml): Task runner definitions
+- [tests/helpers.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/tests/helpers.py): Geometry, bounding-box, manifold mesh, and interference assertions
+- [scripts/export.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/export.py): STEP, STL, and 3MF export runner
+- [scripts/preview.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/scripts/preview.py): Local browser viewer entry point
+- [models/example_bracket/model.py](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/models/example_bracket/model.py): Reference parametric mounting bracket model
+
+## Optional
+
+- [LICENSE](https://raw.githubusercontent.com/nicholaswilde/build123d-models/main/LICENSE): Apache License 2.0
+
+
+---
+
+# Source: README.md
+
+# :triangular_ruler: build123d Models :printer:
+
+[![ci](https://img.shields.io/github/actions/workflow/status/nicholaswilde/build123d-models/ci.yml?label=ci&style=for-the-badge&branch=main&logo=github-actions)](https://github.com/nicholaswilde/build123d-models/actions/workflows/ci.yml)
+[![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
+[![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
+
+Code-first, TDD-driven parametric 3D CAD solid models built with [build123d](https://github.com/gumyr/build123d) (Python + OpenCASCADE), tested with `pytest` and `trimesh`, and exported for 3D printing prototype services.
+
+> [!IMPORTANT]
+> **3D Printing Prototype Service Submission:** Always submit **STEP (`.step`)** files (`dist/<model_name>/<model_name>.step`) to prototype services (e.g., JLCPCB, PCBWay, Craftcloud, Xometry, Protolabs) to preserve exact B-Rep geometry and millimeter units without mesh faceting. STL and 3MF exports are also generated for local slicers and mesh-based DFM checks.
+
+## :sparkles: Features
+
+- Parametric `build123d` solid models organized one package per part under `models/<model_name>/`
+- Geometry, bounding-box, watertight manifold, and assembly-interference assertions in `tests/helpers.py`
+- One-command export to **STEP** (primary), high-res **STL**, and **3MF** via `scripts/export.py`
+- Dual local browser CAD previewers (`build123d-ocp-preview` / `ocp123d` and `yacv-server`)
+- Project-level Python dependency management with `uv` and task automation with `go-task`
+
+## :rocket: Quick Start
+
+```bash
+task setup
+task preview
+task check
+```
+
+## :package: Models
+
+| Model | Dimensions | Source |
+| :--- | :--- | :--- |
+| `example_bracket` | 60mm × 30mm × 6mm | [`models/example_bracket/`](models/example_bracket/) |
+
+## :hammer_and_wrench: Workflow
+
+Each model lives under `models/<model_name>/`:
+
+```text
+models/<model_name>/
+├── __init__.py
+├── model.py       # Exposes build(...) -> Part | Compound (mm units)
+└── test_model.py  # Validates solid, bounding box, manifold mesh, and clearances
+```
+
+### Task Commands
+
+| Command | Description |
+| :--- | :--- |
+| `task setup` | Sync dependencies via `uv sync --all-groups` and link global agent rules |
+| `task lint` | Run `ruff`, `rumdl`, `yamllint-rs`, and `taplo` checks |
+| `task lint:fix` | Auto-fix Python, Markdown, and TOML formatting issues |
+| `task test` | Run full geometry, DFM, and tooling `pytest` suite |
+| `task test:model MODEL=<name>` | Run tests for a single model |
+| `task preview MODEL=<name>` | Live browser preview via `ocp123d` (default: `example_bracket`) |
+| `task preview:yacv MODEL=<name>` | Browser preview via `yacv-server` |
+| `task export` | Export STEP, STL, and 3MF for all discovered models to `dist/` |
+| `task export -- <name>` | Export a specific model |
+| `task llms` | Regenerate `llms-full.txt` from `llms.txt` and Markdown docs |
+| `task check` | Run full local verification (`lint` + `test` + `export`) |
+| `task clean` | Remove `dist/` and local test/lint caches |
+
+## :computer: Local Browser Preview
+
+Two local viewers are supported:
+
+- **`build123d-ocp-preview` (`ocp123d`)** *(default)* — persistent `ocp_vscode` viewer at `http://127.0.0.1:3939/viewer` with hot reload:
+
+  ```bash
+  task preview MODEL=example_bracket
+  # or explicitly:
+  task preview:ocp MODEL=example_bracket
+  ```
+
+- **`yacv-server`** *(Yet Another CAD Viewer)* — GLTF/OCP browser viewer with entity inspection, measurements, and clipping planes:
+
+  ```bash
+  task preview:yacv MODEL=example_bracket
+  ```
+
+## :robot: AI Agent Context
+
+- [`llms.txt`](llms.txt) — curated repository index for AI agents
+- [`llms-full.txt`](llms-full.txt) — generated single-file bundle of `llms.txt` and project docs (`task llms`)
+- [`AGENTS.md`](AGENTS.md) — repository rules, tooling standards, and modeling workflow
+
+## :handshake: Contributing
+
+1. Add or update models under `models/<model_name>/` following the `model.py` + `test_model.py` pattern.
+2. Keep all dimensions in millimeters with FDM/SLA DFM tolerances and manifold tests passing.
+3. Run `task check` before opening a pull request; never commit `dist/`, `.venv/`, or raw `.step`/`.stl`/`.3mf` files.
+
+## :balance_scale: License
+
+​[Apache License 2.0](LICENSE)
+
+## :writing_hand: Author
+
+​This project was started in 2026 by [Nicholas Wilde][2].
+
+[2]: <https://github.com/nicholaswilde/>
+
+
+---
+
+# Source: AGENTS.md
+
+# AGENTS.md
+
+<!-- rtk-begin -->
+## RTK Command Guidelines
+
+- **Git Operations**: Prefix `git` commands with `rtk` (e.g., `rtk git status`, `rtk git diff`, `rtk git log`, `rtk git commit`, `rtk git push`).
+- **GitHub CLI**: Prefix `gh` commands with `rtk` and pipe to `cat` (e.g., `rtk gh issue list | cat`, `rtk gh pr status | cat`). Always pipe to bypass interactive pagers.
+- **File & Directory Inspection**: Use `rtk ls`, `rtk tree`, `rtk find`, `rtk fd`, or `rtk read` when listing or reading files for token-optimized output.
+- **Searching**: Use `rtk rg` or `rg` (ripgrep) for line search pattern matching to save tokens.
+- **Task & Python Tools**: Prefix `task` and `uv` commands with `rtk` (e.g., `rtk task check`, `rtk uv run pytest -v`).
+- **Ripwire Operations**: Prefix `ripwire` commands with `rtk` (e.g., `rtk ripwire <dir> --for="<task>"`). Always invoke via CLI, never register or use MCP.
+- **Build & Test Outputs**: Use `rtk err` or `rtk test` when running build/test commands to filter output to errors/failures only (e.g., `rtk test task test`).
+- **Raw Diagnostics**: Use `rtk proxy <cmd>` only when raw, unfiltered output required to diagnose failing test or geometry error.
+- **Exceptions**: Inside `ctx_execute` / `ctx_batch` sandbox code, skip `rtk` (only printed output enters context). Drop `rtk` when exact raw bytes or patch required (`git diff` patch).
+<!-- rtk-end -->
+
+<!-- context-mode-begin -->
+## Context-Mode Routing Guidelines
+
+- **Derive, Do Not Dump**: Do NOT use `ctx_execute` (with or without `file`) to dump whole file or full config. Print only specific value, matches, count, or known line range needed.
+- **Tool Call Surface**: When using MCP wrappers, call `call_mcp_tool` with `ServerName: "context-mode_context-mode"` (or `"context-mode"`) and `ToolName: "ctx_execute"`, `"ctx_batch"`, `"ctx_index"`, `"ctx_search"`, `"ctx_resume"`, `"ctx_stats"`, or `"ctx_doctor"`.
+- **Plugin MCP Server**: Retain plugin MCP server; do not duplicate `context-mode` in `mcp_config.json`.
+- **Mandatory Routing**:
+  - For analyze/count/filter/compare/search/parse/transform tasks, write code with `ctx_execute` and print only final answer.
+  - For analyzing/exploring inside file, use `ctx_execute` with `file` param (pass absolute path if MCP CWD differs from repo root). Use native `read_file` only when editing requires exact bytes or small known range.
+  - Use `ctx_batch` for multi-command repository reconnaissance.
+  - Use `ctx_execute` for shell commands whose output may exceed short fixed answer.
+  - Use `ctx_index` (`url`) for web content, then `ctx_search` to query it.
+  - Return only derived answers, concise summaries, selected snippets, or file paths.
+<!-- context-mode-end -->
+
+<!-- ponytail-begin -->
+## Ponytail (Lazy Senior Dev Mode) Guidelines
+
+- **Stop at first rung that holds**:
+  1. Need to build at all? (YAGNI)
+  2. Already in codebase? Reuse existing helpers/utils/patterns.
+  3. Stdlib does it? Use it.
+  4. Native platform feature covers it? Use it.
+  5. Installed dependency solves it? Use it.
+  6. Can be one line? One line.
+  7. Only then: write minimum working code.
+- **Bug fix = root cause, not symptom**: Fix shared function/path rather than individual callers.
+- **Rules**:
+  - No unrequested abstractions, boilerplate, or avoidable dependencies.
+  - Deletion over addition. Boring over clever. Fewest files possible.
+  - Shortest working diff wins once problem understood.
+  - Mark deliberate simplifications cutting real corner with `ponytail:` comment naming ceiling and upgrade path.
+  - Ensure logic leaves behind ONE runnable check (assert-based demo/self-check or small test file). Trivial one-liners need none.
+<!-- ponytail-end -->
+
+<!-- caveman-begin -->
+## Caveman Guidelines
+
+Respond terse like smart caveman. All technical substance stay. Only fluff die.
+
+Rules:
+
+- Drop: articles (a/an/the), filler (just/really/basically), pleasantries, hedging.
+- Fragments OK. Short synonyms. Technical terms exact. Code unchanged.
+- Pattern: [thing] [action] [reason]. [next step].
+- Not: "Sure! I'd be happy to help you with that."
+- Yes: "Bug in auth middleware. Fix:"
+
+Switch level: /caveman lite|full|ultra|wenyan
+Stop: "stop caveman" or "normal mode"
+
+Auto-Clarity: drop caveman for security warnings, irreversible actions, user confused. Resume after.
+
+Boundaries: code/commits/PRs written normal.
+<!-- caveman-end -->
+
+<!-- codegraph-begin -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (`.codegraph/` directory exists at repo root), reach for it BEFORE grep/find or reading files when exploring code:
+
+- **MCP tool**: `codegraph_explore` answers source + call path + blast radius in one call. Dynamic-dispatch hops included. Name file or symbol in query to read current line-numbered source.
+- **Shell**: `codegraph explore "<symbol names or question>"`.
+
+If no `.codegraph/` directory exists, skip CodeGraph entirely.
+<!-- codegraph-end -->
+
+<!-- serena-begin -->
+## Serena Semantic Navigation & LSP Integration
+
+Use Serena (`serena`) MCP tools for semantic navigation, AST symbol inspection, LSP diagnostics, and project memories:
+
+1. **Map first**: Call `get_symbols_overview` on target file instead of reading entire file.
+2. **Read target symbol only**: Call `find_symbol` with `include_body: true` for target function/class/method.
+3. **Check callers**: Call `find_referencing_symbols` or `find_implementations` before signature or behavior changes.
+4. **Edit by symbol**: Use `replace_symbol_body`, `insert_after_symbol`, `insert_before_symbol`, or `rename_symbol`. Use standard edit for small tweaks or non-code files.
+5. **Verify diagnostics**: Call `get_diagnostics_for_file` after edits to catch LSP errors before full test run.
+<!-- serena-end -->
+
+<!-- headroom-begin -->
+## Headroom MCP (Context Window Compression)
+
+Use Headroom (`headroom`) MCP tools to manage context window consumption on large payloads:
+
+- `headroom_compress`: Shrink large tool outputs or raw data.
+- `headroom_retrieve`: Retrieve original content by hash if specific details needed.
+- `headroom_stats`: Monitor headroom cache usage.
+<!-- headroom-end -->
+
+<!-- ripwire-begin -->
+## Ripwire CLI Guidelines
+
+Use `ripwire` CLI (prefixed with `rtk ripwire`) for AST codebase mapping, call graphs, blast radius, and structural queries:
+
+- **CLI First**: Always invoke `rtk ripwire <dir> [flags]` via CLI; do NOT use MCP server.
+- **Task Orientation**: `rtk ripwire <dir> --for="<task>"` for ranked signatures and bodies.
+- **Task Bundle**: `rtk ripwire <dir> --pack-task="<task>" --legend=compact`.
+- **Stack Trace / Error**: `rtk ripwire <dir> --from-trace=FILE --legend=compact` (`-` for stdin).
+- **Call Graph**: `rtk ripwire <dir> --callers=SYM`, `--callees=SYM`, `--uses=SYM`.
+- **Blast Radius**: `rtk ripwire <dir> --impact=SYM --legend=compact` before changing shared code.
+- **Quality Delta & Gate**: `rtk ripwire <dir> --quality-delta --legend=compact` and `--test-gate --legend=compact`.
+- **Atomic Edits**: `rtk ripwire <dir> --replace-symbol-body=SYM --edit-payload=FILE` without whole-file re-reading.
+<!-- ripwire-end -->
+
+<!-- context7-begin -->
+## Context7 Live Docs CLI
+
+Use `ctx7` CLI inside `ctx_execute` (`language: "shell"`) FIRST for library, framework, SDK, CLI, or GitHub-indexed docs before falling back to `search_web`. Never register or use Context7 as an MCP server:
+
+- **One-step doc search**: `ctx7 search "<query>" --library <name> [--library-version <ver>]`
+- **Resolve library ID**: `ctx7 library <name> "<query>"`
+- **Query docs by ID**: `ctx7 docs <libraryId> "<query>" [--language <lang>]`
+- **Search source**: `ctx7 code <libraryId> "<pattern>" [--op grep|definition|references|outline|read]`
+- **Skip `rtk`** inside `ctx_execute`. Fallback to `npx -y ctx7@latest` if not on `PATH`.
+<!-- context7-end -->
+
+<!-- ripgrep-guidelines-begin -->
+## Ripgrep Guidelines
+
+- **Pattern Searching**: Always use `rg` (ripgrep) or `rtk rg` instead of standard `grep` to search text inside files quickly and save token output.
+- **Scope**: Use `-t py` for Python files, `-l` for file listing, keep context small (`-C 1`).
+<!-- ripgrep-guidelines-end -->
+
+<!-- uv-rules-begin -->
+## Python Tooling & Execution with `uv`
+
+- **Execution**: Run tools via `rtk uv run <cmd>` and scripts via `rtk uv run <script>`. Never run bare `python`, `pip`, or `uv`.
+- **Dependencies**: Manage via `rtk uv add` / `rtk uv remove`. Keep `pyproject.toml` and `uv.lock` synchronized and committed.
+- **Lock & Sync**: Run `rtk uv sync --all-groups`. Use `uv sync --locked --all-groups` in CI.
+<!-- uv-rules-end -->
+
+<!-- taplo-rules-begin -->
+## Taplo TOML Rules
+
+- **Prefix with RTK**: Always prefix `taplo` commands with `rtk` in interactive shells (e.g., `rtk taplo fmt`, `rtk taplo lint`).
+- **Format**: Run `rtk taplo fmt` to format TOML files in-place (`pyproject.toml`).
+- **Validation**: Run `rtk taplo lint` to validate TOML syntax and schema.
+<!-- taplo-rules-end -->
+
+<!-- issue-management-begin -->
+## GitHub Issue Management
+
+When creating or updating GitHub issues, adhere to naming and labeling scheme:
+
+- **Features**: Prefix title with `[feat]:` and apply `enhancement` label.
+- **Bugs**: Prefix title with `[bug]:` and apply `bug` label.
+- **Commit Closing**: GitHub issues only close automatically when commits containing `Fixes #<number>` are pushed to remote repository.
+<!-- issue-management-end -->
+
+<!-- sensitive-information-protection-begin -->
+## Sensitive Information & Secret Protection
+
+NEVER commit or stage sensitive credentials or secrets:
+
+1. **Secrets & Credentials**: Never commit `.env` files, API keys, seeds, passwords, or private encryption keys.
+2. **Explicit Staging**: Never use `git add .` or blanket staging when untracked secret files exist; stage explicitly by name.
+<!-- sensitive-information-protection-end -->
+
+---
+
+## Project Overview
+
+This repository contains parametric 3D CAD solid models written in Python using `build123d` for 3D printing prototype services.
+
+## Tooling & Command Rules
+
+- Prefix shell commands with `rtk` when running test, lint, git, or build commands.
+- Manage all Python dependencies at the project level via `uv add` / `uv add --dev` and `uv sync --all-groups` (never install packages globally or invoke system `python`/`pip`).
+- Use `uv run` for all Python execution.
+- Use `Taskfile.yml` targets where available (`task lint`, `task lint:py`, `task lint:md`, `task lint:yaml`, `task lint:toml`, `task lint:fix`, `task fmt:md`, `task fmt:toml`, `task test`, `task test:model`, `task preview`, `task preview:ocp`, `task preview:yacv`, `task export`, `task llms`, `task check`).
+- Keep `llms.txt` updated when docs or skills change and regenerate `llms-full.txt` via `task llms`.
+
+## Modeling & TDD Workflow
+
+1. Create every new model under `models/<model_name>/model.py` exposing a `build(...) -> Part | Compound` function with typed millimeter parameters.
+2. Write `models/<model_name>/test_model.py` using `tests/helpers.py`:
+   - Always call `assert_valid_solid(model)`
+   - Always call `assert_bounding_box(...)` for critical dimensions
+   - Always call `assert_print_ready_mesh(model)` to guarantee watertight manifold export
+   - For multi-part assemblies, call `assert_no_interference(part_a, part_b)`
+3. Follow 3D printing DFM best practices:
+   - All units in millimeters (mm)
+   - Minimum wall thickness >= 1.2 mm (FDM) or >= 1.0 mm (SLA/MJF) unless explicitly specified
+   - Add 0.2–0.3 mm radial clearance on mating/sliding fits and standard fastener clearance holes
+   - Prefer `bd_warehouse` for printable threads and standard hardware
+4. **Local Browser Preview**: Support both `task preview:ocp MODEL=<name>` (`build123d-ocp-preview` / `ocp123d`) and `task preview:yacv MODEL=<name>` (`yacv-server`).
+5. **Prototype Service Exports**: Always generate and recommend **STEP (`.step`)** files (`dist/<model_name>/<model_name>.step`) when submitting models to 3D printing prototype services.
+6. Run `task check` before finishing any task.
+
+## Git & Repository Standards
+
+- Use Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
+- Commit `uv.lock`; never commit `.venv/`, `dist/`, or raw `.step`/`.stl`/`.3mf` exports.
+- Indentation: 4 spaces for Python (enforced by Ruff), 2 spaces for YAML and Bash scripts.
+
+
+---
+
+# Source: .agents/skills_catalog.md
+
+# Agent Skills Catalog
+
+Catalog of custom Antigravity agent skills available in `build123d-models`.
+
+| Skill | Description | Task / Command |
+|---|---|---|
+| [`export-model`](skills/export-model/SKILL.md) | Export STEP (primary for print services), high-res STL, and 3MF artifacts via `scripts/export.py` | `task export` / `task export -- <model_name>` |
+| [`new-model`](skills/new-model/SKILL.md) | Scaffold and TDD-verify a new parametric `build123d` model with DFM tolerances and manifold tests | `task check` |
+| [`preview-model`](skills/preview-model/SKILL.md) | Launch live local browser CAD preview via `ocp123d` or `yacv-server` | `task preview MODEL=<name>` / `task preview:yacv MODEL=<name>` |
+
+
+---
+
+# Source: .agents/skills/export-model/SKILL.md
+
+---
+name: export-model
+description: "Export print-ready STEP (primary for 3D printing prototype services), high-res STL, and 3MF files via scripts/export.py. Trigger: /export-model, \"export model\", \"export step\", \"generate stl\", \"export 3mf\"."
+---
+
+# Export Model
+
+Export CAD artifacts via `scripts/export.py`.
+
+## Commands
+
+- Export all discovered models under `models/`:
+
+  ```bash
+  rtk task export
+  ```
+
+- Export specific model(s):
+
+  ```bash
+  rtk task export -- <model_name>
+  ```
+
+## Outputs
+
+Writes to `dist/<model_name>/` (gitignored; never commit):
+
+- `<model_name>.step` — primary submission format for 3D print prototype
+  services (exact B-Rep, mm units)
+- `<model_name>.stl` — high-res mesh (`tolerance=0.01`, `angular_tolerance=0.1`)
+- `<model_name>.3mf` — mesh package via `Mesher`
+
+Run `rtk task check` to verify lint, tests, and export together.
+
+
+---
+
+# Source: .agents/skills/new-model/SKILL.md
+
+---
+name: new-model
+description: "Scaffold and TDD-verify a new parametric build123d 3D CAD model under models/<name>/ with DFM tolerances and manifold tests. Trigger: /new-model, \"new model\", \"create cad model\", \"add build123d model\"."
+---
+
+# New Model
+
+Scaffold and verify parametric `build123d` CAD model.
+
+## Steps
+
+1. Create package files under `models/<model_name>/`:
+   - `__init__.py` (empty)
+   - `model.py`: expose `build(...) -> Part | Compound` with typed mm params.
+   - `test_model.py`: import assertions from `tests/helpers.py`:
+     - `assert_valid_solid(model)`
+     - `assert_bounding_box(model, x=..., y=..., z=...)`
+     - `assert_print_ready_mesh(model)`
+     - `assert_no_interference(part_a, part_b)` for multi-part assemblies
+
+2. Follow 3D printing DFM rules:
+   - Units in millimeters (mm)
+   - Min wall: >= 1.2 mm (FDM), >= 1.0 mm (SLA/MJF) unless specified
+   - Radial clearance: 0.2–0.3 mm mating fits; standard fastener holes
+   - Prefer `bd_warehouse` for printable threads and standard hardware
+
+3. Verify lint, tests, and STEP/3MF/STL export:
+
+   ```bash
+   rtk task check
+   ```
+
+4. Update `README.md` models table with model name, dimensions, and link.
+
+5. Commit with Conventional Commits (`feat: add <model_name> model`); include
+   `Fixes #<number>` when closing a GitHub issue.
+
+
+---
+
+# Source: .agents/skills/preview-model/SKILL.md
+
+---
+name: preview-model
+description: "Launch live local browser CAD preview for a build123d model via ocp123d or yacv-server. Trigger: /preview-model, \"preview model\", \"launch cad viewer\", \"open ocp viewer\", \"preview yacv\"."
+---
+
+# Preview Model
+
+Run local browser viewer via `scripts/preview.py`. `MODEL` defaults to `example_bracket`.
+
+## Commands
+
+- **`build123d-ocp-preview` (`ocp123d`)** *(default, hot reload at `http://127.0.0.1:3939/viewer`)*:
+
+  ```bash
+  rtk task preview MODEL=<model_name>
+  # or explicitly:
+  rtk task preview:ocp MODEL=<model_name>
+  ```
+
+- **`yacv-server`** *(GLTF/OCP viewer with measurements and clipping planes)*:
+
+  ```bash
+  rtk task preview:yacv MODEL=<model_name>
+  ```
+
+## Notes
+
+- Model must expose `build()` in `models/<model_name>/model.py`.
+- Supported `VIEWER` values: `ocp` (default) or `yacv`.

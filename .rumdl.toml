@@ -1,0 +1,10 @@
+[global]
+respect-gitignore = true
+exclude = [".git", ".venv", "dist", ".agents/rules"]
+disable = ["MD013", "MD033", "MD041"]
+
+[MD007]
+indent = 2
+
+[MD024]
+siblings-only = true

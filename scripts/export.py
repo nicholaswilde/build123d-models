@@ -18,11 +18,15 @@ def discover_models() -> list[str]:
     )
 
 
-def export_model(name: str) -> None:
+def export_model(name: str, dist_dir: Path = DIST_DIR) -> Path:
+    model_file = MODELS_DIR / name / "model.py"
+    if not model_file.exists():
+        raise FileNotFoundError(f"Model {name!r} not found at {model_file}")
+
     module = import_module(f"models.{name}.model")
     shape = module.build()
 
-    out_dir = DIST_DIR / name
+    out_dir = dist_dir / name
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. STEP — primary submission format for 3D printing prototype services
@@ -42,6 +46,7 @@ def export_model(name: str) -> None:
     mesher.write(str(out_dir / f"{name}.3mf"))
 
     print(f"Exported {name} -> {out_dir} (submit {name}.step to 3D print services)")
+    return out_dir
 
 
 def main() -> None:

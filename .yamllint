@@ -1,0 +1,15 @@
+---
+extends: default
+ignore: |
+  .venv/
+  dist/
+  .serena/
+  .codegraph/
+  **/.github/**
+rules:
+  indentation: disable
+  line-length:
+    max: 120
+    level: warning
+  truthy:
+    allowed-values: ['true', 'false', 'yes', 'no']

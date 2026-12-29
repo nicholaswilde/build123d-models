@@ -1,8 +1,11 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: "3"
 
 vars:
   MODEL: '{{.MODEL | default "example_bracket"}}'
-  AGY_RULES_DIR: '{{.AGY_RULES_DIR | default "/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules"}}'
+  AGY_RULES_DIR: >-
+    {{.AGY_RULES_DIR | default "/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules"}}
 
 tasks:
   default:
@@ -42,22 +45,63 @@ tasks:
       - uv sync --all-groups
       - task: agents:sync
 
-  lint:
+  lint:py:
     desc: Run Ruff linter and format check
     cmds:
       - uv run ruff check .
       - uv run ruff format --check .
 
+  lint:md:
+    desc: Lint Markdown files with rumdl
+    cmds:
+      - rumdl check .
+
+  lint:yaml:
+    desc: Lint YAML files with yamllint-rs
+    cmds:
+      - yamllint-rs .
+
+  lint:toml:
+    desc: Lint and check formatting of TOML files with taplo
+    cmds:
+      - taplo lint
+      - taplo fmt --check
+
+  lint:
+    desc: Run Python, Markdown, YAML, and TOML linters
+    cmds:
+      - task: lint:py
+      - task: lint:md
+      - task: lint:yaml
+      - task: lint:toml
+
+  fmt:md:
+    desc: Format Markdown files with rumdl
+    cmds:
+      - rumdl fmt .
+
+  fmt:toml:
+    desc: Format TOML files with taplo
+    cmds:
+      - taplo fmt
+
   lint:fix:
-    desc: Auto-fix lint issues and format code
+    desc: Auto-fix lint issues and format Python, Markdown, and TOML
     cmds:
       - uv run ruff check --fix .
       - uv run ruff format .
+      - task: fmt:md
+      - task: fmt:toml
 
   test:
-    desc: Run geometry and DFM pytest suite
+    desc: Run geometry, DFM, and tooling pytest suite
     cmds:
       - uv run pytest -v
+
+  test:model:
+    desc: "Run pytest for a single model (usage: task test:model MODEL=example_bracket)"
+    cmds:
+      - uv run pytest -v models/{{.MODEL}}/
 
   preview:
     desc: "Start live browser preview via ocp123d (usage: task preview MODEL=example_bracket)"
@@ -79,6 +123,26 @@ tasks:
     cmds:
       - uv run python scripts/export.py {{.CLI_ARGS}}
 
+  llms:
+    desc: Generate llms-full.txt from llms.txt and project Markdown docs
+    cmds:
+      - |
+        {
+          cat llms.txt
+          for f in README.md AGENTS.md .agents/skills_catalog.md .agents/skills/*/SKILL.md; do
+            printf '\n\n---\n\n\043 Source: %s\n\n' "$f"
+            cat "$f"
+          done
+        } > llms-full.txt
+    sources:
+      - llms.txt
+      - README.md
+      - AGENTS.md
+      - .agents/skills_catalog.md
+      - .agents/skills/*/SKILL.md
+    generates:
+      - llms-full.txt
+
   check:
     desc: Run full local verification (lint + test + export)
     cmds:
@@ -87,6 +151,6 @@ tasks:
       - task: export
 
   clean:
-    desc: Remove generated build artifacts
+    desc: Remove generated build artifacts and caches
     cmds:
-      - rm -rf dist/ .pytest_cache/ .ruff_cache/
+      - rm -rf dist/ .pytest_cache/ .ruff_cache/ .rumdl_cache/

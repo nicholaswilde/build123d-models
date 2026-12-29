@@ -65,5 +65,5 @@ def assert_print_ready_mesh(
 def assert_no_interference(part_a: Part | Compound, part_b: Part | Compound) -> None:
     """Assert two mating assembly parts do not overlap."""
     overlap = part_a.intersect(part_b)
-    vol = overlap.volume if overlap else 0.0
+    vol = sum(s.volume for s in overlap.solids()) if overlap else 0.0
     assert vol < 1e-3, f"Assembly interference detected: {vol:.4f} mm^3 overlap"

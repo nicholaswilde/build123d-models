@@ -4,10 +4,7 @@ version = "0.1.0"
 description = "Code-first parametric CAD models built with build123d"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
-dependencies = [
-  "bd-warehouse>=0.4.0",
-  "build123d>=0.13.0",
-]
+dependencies = ["bd-warehouse>=0.4.0", "build123d>=0.13.0"]
 
 [dependency-groups]
 dev = [
@@ -27,6 +24,7 @@ python_files = ["test_*.py"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = [".agents", "dist"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
