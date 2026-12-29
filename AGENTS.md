@@ -145,6 +145,14 @@ Use `ctx7` CLI inside `ctx_execute` (`language: "shell"`) FIRST for library, fra
 - **Lock & Sync**: Run `rtk uv sync --all-groups`. Use `uv sync --locked --all-groups` in CI.
 <!-- uv-rules-end -->
 
+<!-- taplo-rules-begin -->
+## Taplo TOML Rules
+
+- **Prefix with RTK**: Always prefix `taplo` commands with `rtk` in interactive shells (e.g., `rtk taplo fmt`, `rtk taplo lint`).
+- **Format**: Run `rtk taplo fmt` to format TOML files in-place (`pyproject.toml`).
+- **Validation**: Run `rtk taplo lint` to validate TOML syntax and schema.
+<!-- taplo-rules-end -->
+
 <!-- issue-management-begin -->
 ## GitHub Issue Management
 

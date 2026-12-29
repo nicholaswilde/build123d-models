@@ -31,3 +31,4 @@ Thumbs.db
 .agents/*
 !.agents/rules/
 !.agents/skills/
+!.agents/skills_catalog.md
